@@ -1,8 +1,5 @@
 # build output
 dist/
-# generated types
-.astro/
-
 # dependencies
 node_modules/
 
@@ -19,17 +16,9 @@ pnpm-debug.log*
 # macOS-specific files
 .DS_Store
 
-# Vercel
-.vercel/
-
-# Temporary directories used for importing posts
-temp-*/
-src/content/temp/
-
 # Editor directories and files
 .idea/
 .vscode/*
-!.vscode/extensions.json
 *.suo
 *.ntvs*
 *.njsproj

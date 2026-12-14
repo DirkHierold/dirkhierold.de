@@ -1,5 +1,5 @@
 <system_context>
-Dirk Hierold's personal website built with Astro, TailwindCSS, and React. This is a blog-focused static site featuring technical content, with emphasis on maintaining current dependencies and proper deployment workflows. Content management includes both markdown blog posts and dynamic components.
+Dirk Hierold's website and all his apps and games in ONE repo: a single Vite + React single-page app that is one PWA, deployed to GitHub Pages. The home page lists the apps; every app lives under its own path (e.g. /marbly). One package.json and one vite.config.ts keep the tech stack from drifting apart; one shared Tailwind/shadcn theme keeps the design consistent.
 </system_context>
 
 <critical_notes>
@@ -17,118 +17,57 @@ Dirk Hierold's personal website built with Astro, TailwindCSS, and React. This i
 <paved_path>
 ## ARCHITECTURE (PAVED PATH)
 
-### Dependency Management Workflow
-```bash
-# Check all outdated dependencies (MANDATORY before updates)
-npm outdated
+### Tech Stack (one version of everything, in the root package.json)
+- **Vite 8** + **React 19** + **TypeScript 7** (strict, no `any`)
+- **React Router 8** (data mode, `createBrowserRouter`), apps are lazy-loaded routes
+- **Tailwind CSS 4** + **shadcn/ui** (style `radix-vega`, see `components.json`), icons from `lucide-react`
+- **vite-plugin-pwa**: ONE manifest and ONE service worker for the whole site (scope `/`)
+- **GitHub Pages** via `.github/workflows/deploy.yml` (push to `main` deploys)
 
-# Check latest version of specific package (MANDATORY for accuracy)
-npm view astro version
-npm view react version
+### Adding an App (convention, no registration needed)
+1. Create `src/apps/<slug>/index.tsx` with a **default export** component (the whole app).
+2. Create `src/apps/<slug>/meta.ts` exporting `meta: AppMeta` (title, description, lucide icon, order).
+3. Done: `src/apps/index.ts` picks it up via `import.meta.glob`, the router serves it at `/<slug>/*`,
+   the home page shows a tile, and `vite.config.ts` emits `dist/<slug>/index.html` for GitHub Pages.
+4. If the app was listed in `EXTERNAL_APPS` in `src/routes/home.tsx`, remove that entry.
 
-# Update all dependencies to latest (PREFERRED approach)
-npm update --latest
-```
-
-### Pull Request Workflow
-1. **Show Changes** - Demonstrate website state locally in browser
-2. **User Approval** - Get explicit approval from user after demonstration  
-3. **Merge** - Only merge after approval received
-4. **Provide PR URL** - Always provide PR URL for review
+### Rules for App Code
+- **Header**: use `AppHeader` from `@/components/app-header` (back link, title, theme toggle). No own headers.
+- **Theme**: use `useTheme()` from `@/components/theme-provider`; never add a second ThemeProvider.
+- **Full-screen games**: put the `game-surface` utility on the app's root element. NEVER style `html`/`body`/`#root` globally.
+- **Cleanup on unmount**: the page is not reloaded between apps. Every app must stop its
+  `requestAnimationFrame` loops, remove window listeners, close its `AudioContext`, and dispose WebGL
+  (`renderer.dispose()` + `renderer.forceContextLoss()`) / `Phaser.Game.destroy(true)` in the effect cleanup.
+- **localStorage**: all apps share one origin; always build keys with `storageKey("<slug>", "<key>")` from `@/lib/storage`.
+- **Nested routes** inside an app: use relative `<Routes>`/`<Link>`; the app is mounted at `/<slug>/*`.
+- **Big binaries** (wasm, audio): they are runtime-cached by the service worker, not precached. Add new file types to `runtimeCaching` in `vite.config.ts`.
 
 ### Build Verification Process
 ```bash
-# Build verification (PREFERRED over npm run dev in agent mode)
-npm run build
+npm run build      # tsc + vite build: the check to run after every change
+npm run preview    # only when specifically requested
+```
 
-# Preview build only when specifically requested
-npm run preview
+### Dependency Management Workflow
+```bash
+npm outdated                 # check what needs updating
+npm view <package> version   # verify the latest version, never guess
+npm install <package>@latest # update; then npm run build, fix issues, never downgrade
 ```
 </paved_path>
 
 <file_map>
 ## FILE MAP
-- `/src/content/blog/` - All blog posts in markdown format with frontmatter
-- `/src/pages/` - Page templates and routing configuration
-- `/src/components/` - Reusable UI components (React-based)
-- `/src/layouts/` - Page layouts and templates
-- `/src/styles/` - CSS styles including Tailwind customizations
-- `/src/consts.ts` - Global site constants and configuration
-- `/public/assets/img/` - Blog post images organized by year/post structure
-- `/temp-repos/steipete.com/assets/img/` - Original image source location
+- `index.html` - the single HTML entry (meta tags, favicons)
+- `vite.config.ts` - the single Vite config: PWA, route shells for GitHub Pages, `@` alias, dev HTTPS (mkcert)
+- `src/main.tsx` - entry: ThemeProvider + RouterProvider
+- `src/router.tsx` - all routes: site pages + one lazy route per app
+- `src/routes/` - site pages (`home.tsx` with app tiles and `EXTERNAL_APPS`, `about.tsx`, `not-found.tsx`) and layouts (`root.tsx`, `site-layout.tsx`)
+- `src/apps/index.ts` - app registry by convention (globs `src/apps/*/index.tsx` and `meta.ts`)
+- `src/apps/<slug>/` - one folder per app (currently: `marbly`)
+- `src/components/ui/` - shadcn components (add new ones with `npx shadcn@latest add <name>`)
+- `src/components/` - shared components: `app-header`, `site-header`, `theme-provider`, `theme-toggle`, `github-icon`
+- `src/lib/` - `storage.ts` (namespaced localStorage keys), `app-meta.ts`, `utils.ts` (`cn`)
+- `src/styles.css` - the one Tailwind theme (shadcn tokens, `success` colour, `game-surface`, safe-area utilities)
+- `public/` - favicons, PWA icons, avatar
 </file_map>
-
-<patterns>
-## DEVELOPMENT PATTERNS
-
-### Blog Post Creation Pattern
-```markdown
----
-title: "Post Title"
-description: "Post description"
-pubDate: "YYYY-MM-DDTHH:MM:SS+HH:MM"
-tags: ["tag1", "tag2"]
----
-
-Content here...
-```
-
-### Image Fix Pattern
-```bash
-# Locate original images
-find /temp-repos/steipete.com/assets/img/ -name "IMAGE.jpg"
-
-# Copy to public directory (maintain structure)
-cp /temp-repos/steipete.com/assets/img/YEAR/POST-NAME/IMAGE.jpg /public/assets/img/YEAR/POST-NAME/
-
-# Commit fixed images
-git add public/assets/img/
-git commit -m "fix: add missing blog post images"
-```
-
-### Dependency Update Pattern
-```bash
-# Standard dependency update workflow
-npm outdated                    # Check what needs updating
-npm view astro version         # Verify latest versions
-npm update --latest            # Update to latest stable
-npm run build                  # Test build after updates
-# If build fails: diagnose and fix, NEVER downgrade
-```
-
-### Site Configuration Pattern
-```typescript
-// src/consts.ts - Global site constants
-export const SITE_TITLE = 'Site Title';
-export const SITE_DESCRIPTION = 'Site description';
-```
-
-### Styling Pattern
-```css
-/* /src/styles/ - Global styling */
-/* Use Tailwind classes in components for component-specific styling */
-```
-</patterns>
-
-<critical_notes>
-## TECH STACK
-
-### Current Versions
-- **Astro** (latest version) - Main framework
-- **TailwindCSS** - For styling  
-- **React** (v18.2.0) - For interactive components
-- **MDX** - For enhanced markdown support
-
-### Common Tasks Reference
-1. **Blog Posts**: Create in `/src/content/blog/` with proper frontmatter and ISO-8601 dates
-2. **Site Config**: Modify `/src/consts.ts` for global constants
-3. **Styling**: Edit `/src/styles/` for global, use Tailwind classes for components
-4. **Layouts**: Modify `/src/layouts/` files for layout changes
-5. **Images**: Copy from `/temp-repos/steipete.com/assets/img/` to `/public/assets/img/` maintaining structure
-6. **Dependencies**: Always check with tooling, update to latest, test thoroughly, fix issues (never downgrade)
-
-### Image Path Convention
-- Pattern: `/assets/img/YEAR/POST-NAME/IMAGE.jpg`
-- Source: `/temp-repos/steipete.com/assets/img/`
-- Destination: `/public/assets/img/`
-</critical_notes>

@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { SoundManager } from './SoundManager';
+import { t } from '@/apps/games/lib/i18n';
 
 export class OrientationManager {
   private static instance: OrientationManager;
@@ -68,10 +69,7 @@ export class OrientationManager {
     const turnElement = document.getElementById('turn');
     const turnMessageElement = document.getElementById('turn-message');
     if (turnElement && turnMessageElement) {
-      const isGerman = navigator.language.toLowerCase().startsWith('de');
-      turnMessageElement.textContent = isGerman 
-        ? 'Bitte drehe dein Gerät ins Querformat!' 
-        : 'Please turn your device to landscape!';
+      turnMessageElement.textContent = t('turnDevice');
       turnElement.style.display = 'flex';
     }
   }

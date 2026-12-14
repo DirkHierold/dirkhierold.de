@@ -3,6 +3,7 @@ import Player from '@/apps/games/shared/Player';
 import Obstacles from '@/apps/games/shared/Obstacles';
 import Targets from '@/apps/games/shared/Targets';
 import { Button } from '@/apps/games/shared/utils/Button';
+import { t } from '@/apps/games/lib/i18n';
 
 
 
@@ -48,7 +49,7 @@ class LeftOrRightGame extends Phaser.Scene {
     // this._currentLevelY = 0;
     this.cameras.main.setBackgroundColor('#87CEEB');
 
-    const attemptText = this.add.text(this.game.canvas.width / 2, 80, 'Attempt ' + this.attemptScore, { fontSize: '32px', color: '#000' }).setOrigin(0.5, 0.5).setDepth(1000);
+    const attemptText = this.add.text(this.game.canvas.width / 2, 80, t('attempt', { n: this.attemptScore }), { fontSize: '32px', color: '#000' }).setOrigin(0.5, 0.5).setDepth(1000);
     this.time.delayedCall(700, () => attemptText.destroy(), [], this);
 
     this.physics.world.setBounds(0, 0, 600, 800);
@@ -189,7 +190,7 @@ class LeftOrRightGame extends Phaser.Scene {
   win() {
     // this._gameFinished = true;
     this.physics.pause();
-    this.add.text(300, 400, 'You reached the goal with ' + this.attemptScore + ' attempt' + (this.attemptScore == 1 ? '!' : 's!'), { fontSize: '26px', color: '#000' })
+    this.add.text(300, 400, (this.attemptScore == 1 ? t('goalOne') : t('goalMany', { n: this.attemptScore })), { fontSize: '26px', color: '#000' })
       .setOrigin(0.5);
     this.handleGameFinished();
   }
@@ -227,7 +228,7 @@ class LeftOrRightGame extends Phaser.Scene {
     const centerY = this.game.scale.height / 2 + 100;
     if (this.newGameButton) this.newGameButton.destroy();
 
-    this.newGameButton = new Button(centerX, centerY, "NEW GAME", this, () => {
+    this.newGameButton = new Button(centerX, centerY, t('newGame'), this, () => {
       this.newGameButton.destroy();
       this.scene.restart();
     });

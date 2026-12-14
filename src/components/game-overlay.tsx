@@ -4,6 +4,7 @@ import { Keyboard, Smartphone, type LucideIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { cn } from "@/lib/utils"
+import { t } from "@/lib/messages"
 
 const TONES = {
   primary: "bg-primary/10 text-primary",
@@ -56,8 +57,8 @@ export function GameOverlay({ screen, onAction, children }: GameOverlayProps) {
 export function TiltControlHints() {
   return (
     <div className="grid grid-cols-2 gap-2 text-xs">
-      <ControlHint icon={Smartphone} title="Handy" text="Gerät neigen" />
-      <ControlHint icon={Keyboard} title="Desktop" text="WASD / Pfeiltasten" />
+      <ControlHint icon={Smartphone} title={t("hintPhone")} text={t("hintTilt")} />
+      <ControlHint icon={Keyboard} title={t("hintDesktop")} text={t("hintKeys")} />
     </div>
   )
 }

@@ -9,6 +9,7 @@ import { getRepertoire, updateFlashcard, updateRepertoireStats } from '@/apps/ch
 import type { Arrow, Flashcard, Move, Square } from '@/apps/chess/types';
 import { AppHeader } from '@/components/app-header';
 import { cn } from '@/lib/utils';
+import { t } from '@/apps/chess/lib/i18n';
 
 type MoveAnnotations = Pick<Move, 'comment' | 'highlightedSquares' | 'arrows'>;
 type PlayedMove = { san: string; color: 'w' | 'b'; moveNumber: number };
@@ -289,7 +290,7 @@ function StudyBoard({ repertoireId, card }: { repertoireId: string; card: Flashc
 
   return (
     <div className="app-surface flex flex-col pt-safe-top">
-      <AppHeader title={card.name || 'Chapter'} back={() => completeSession(false, false)} />
+      <AppHeader title={card.name || t('chapterFallback')} back={() => completeSession(false, false)} />
       <div className="mx-auto w-full max-w-[min(600px,calc(100dvh-12rem))] shrink-0 px-2">
         <div
           className={cn(
@@ -316,7 +317,7 @@ function StudyBoard({ repertoireId, card }: { repertoireId: string; card: Flashc
       </div>
       <div className="mx-auto flex min-h-0 w-full max-w-[600px] flex-1 flex-col gap-2 overflow-y-auto px-4 pt-3 pb-safe-bottom">
         <p className="min-h-5 font-mono text-sm text-muted-foreground">
-          {isAutoPlaying ? 'Auto-playing to first mistake…' : formattedPlayedMoves || ' '}
+          {isAutoPlaying ? t('autoPlaying') : formattedPlayedMoves || ' '}
         </p>
         {[lastWhiteMove?.comment, lastBlackMove?.comment]
           .filter((comment): comment is string => !!comment)

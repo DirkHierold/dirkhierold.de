@@ -7,30 +7,31 @@ import { GameOverlay, TiltControlHints, type GameScreen } from '@/components/gam
 import { useTheme } from '@/components/theme-provider';
 import { useDocumentMeta } from '@/hooks/use-document-meta';
 import { Button } from '@/components/ui/button';
+import { t } from '@/apps/marbly/lib/i18n';
 
 const SCREENS: Record<Exclude<GameStatus, 'playing'>, GameScreen> = {
   ready: {
     icon: Play,
     tone: 'primary',
     title: 'Marbly',
-    description: 'Roll die Murmel über die Rampe in den Zielring. Fällst du runter, ist das Spiel vorbei.',
-    action: 'Spiel starten',
+    description: t('readyText'),
+    action: t('start'),
     actionIcon: Play,
   },
   won: {
     icon: Trophy,
     tone: 'success',
-    title: 'Geschafft!',
-    description: 'Du hast das Ziel erreicht.',
-    action: 'Nochmal spielen',
+    title: t('wonTitle'),
+    description: t('wonText'),
+    action: t('playAgain'),
     actionIcon: RotateCcw,
   },
   lost: {
     icon: RotateCcw,
     tone: 'destructive',
-    title: 'Game Over',
-    description: 'Die Murmel ist von der Plattform gefallen.',
-    action: 'Nochmal versuchen',
+    title: t('lostTitle'),
+    description: t('lostText'),
+    action: t('tryAgain'),
     actionIcon: RotateCcw,
   },
 };
@@ -76,7 +77,7 @@ export default function MarblyApp() {
         center={playing && <ControlBadge usingGyro={usingGyro} />}
         end={
           playing && (
-            <Button variant="outline" size="icon" onClick={start} aria-label="Neu starten">
+            <Button variant="outline" size="icon" onClick={start} aria-label={t('restart')}>
               <RotateCcw />
             </Button>
           )
@@ -99,7 +100,7 @@ function ControlBadge({ usingGyro }: { usingGyro: boolean }) {
   return (
     <span className="flex h-9 items-center gap-1 text-xs font-semibold text-muted-foreground">
       <Icon className="size-4" aria-hidden="true" />
-      {usingGyro ? 'Neigen' : 'WASD'}
+      {usingGyro ? t('tilt') : 'WASD'}
     </span>
   );
 }

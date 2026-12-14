@@ -1,10 +1,11 @@
 import { CircleDot } from "lucide-react"
 
 import type { AppMeta } from "@/lib/app-meta"
+import { t } from "@/apps/marbly/lib/i18n"
 
 export const meta: AppMeta = {
   title: "Marbly",
-  description: "Roll die Murmel über die Rampe in den Zielring.",
+  description: t("description"),
   icon: CircleDot,
   order: 10,
 }

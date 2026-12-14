@@ -3,6 +3,7 @@ import { OrientationManager } from '@/apps/games/shared/OrientationManager';
 import { ResizeManager } from '@/apps/games/shared/ResizeManager';
 import { SoundManager } from '@/apps/games/shared/SoundManager';
 import { UIStyles } from '@/apps/games/shared/UIStyles';
+import { t } from '@/apps/games/lib/i18n';
 
 export default class LoadingScene extends Phaser.Scene {
   private progressBar!: Phaser.GameObjects.Graphics;
@@ -171,9 +172,9 @@ export default class LoadingScene extends Phaser.Scene {
 
     this.progressBar.setVisible(false);
     this.percentText.setVisible(false);
-    this.loadingText.setText("Ready to play!");
+    this.loadingText.setText(t('readyToPlay'));
 
-    this.startButton = this.add.text(width / 2, height / 2, "Start Game", {
+    this.startButton = this.add.text(width / 2, height / 2, t('startGame'), {
       ...UIStyles.button.primary
     }).setOrigin(0.5).setInteractive();
 

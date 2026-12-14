@@ -1,5 +1,7 @@
 import type Phaser from "phaser"
 
+import { t } from "@/apps/games/lib/i18n"
+
 /** One Phaser game of the collection; it is served at /games/<id>. */
 export type GameEntry = {
   id: string
@@ -15,7 +17,7 @@ export const games: GameEntry[] = [
   {
     id: "prototype",
     title: "Prototype",
-    description: "Tippen zum Laufen, Schwert gegen Schleime",
+    description: t("prototype"),
     thumbnail: "/game-assets/images/prototype.png",
     background: "#000000",
     load: () => import("@/apps/games/prototype/main"),
@@ -23,7 +25,7 @@ export const games: GameEntry[] = [
   {
     id: "rescue",
     title: "Rescue",
-    description: "Ziehe den Helden zu allen Zielen",
+    description: t("rescue"),
     thumbnail: "/game-assets/images/rescue.png",
     background: "#87CEEB",
     load: () => import("@/apps/games/rescue/main"),
@@ -31,7 +33,7 @@ export const games: GameEntry[] = [
   {
     id: "evade",
     title: "Evade",
-    description: "Weiche den Gegnern aus",
+    description: t("evade"),
     thumbnail: "/game-assets/images/evade.png",
     background: "#87CEEB",
     load: () => import("@/apps/games/evade/main"),
@@ -39,7 +41,7 @@ export const games: GameEntry[] = [
   {
     id: "dash",
     title: "Dash",
-    description: "Springe über die Stacheln",
+    description: t("dash"),
     thumbnail: "/game-assets/images/dash.png",
     background: "#e0f7fa",
     load: () => import("@/apps/games/dash/main"),
@@ -47,7 +49,7 @@ export const games: GameEntry[] = [
   {
     id: "left-or-right",
     title: "Left or Right",
-    description: "Links oder rechts: welche Plattform hält?",
+    description: t("leftOrRight"),
     thumbnail: "/game-assets/images/leftOrRight.png",
     background: "#87CEEB",
     load: () => import("@/apps/games/left-or-right/main"),

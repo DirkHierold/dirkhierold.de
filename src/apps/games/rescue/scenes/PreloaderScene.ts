@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import AudioKeys from "@/apps/games/shared/utils/consts/AudioKeys";
 import SceneKeys from "@/apps/games/shared/utils/consts/SceneKeys";
 import { AlignGrid } from "@/apps/games/shared/utils/AlignGrid";
+import { t } from '@/apps/games/lib/i18n';
 
 export default class Preloader extends Phaser.Scene {
   grid!: AlignGrid;
@@ -77,7 +78,7 @@ export default class Preloader extends Phaser.Scene {
 
     const grid = this.grid;
     this.load.on("fileprogress", function (file: Phaser.Loader.File) {
-      assetText.setText("Loading asset: " + file.key);
+      assetText.setText(t('loadingAsset', { name: file.key }));
       grid.placeAtIndexAndScale(78, assetText, 9, 1);
     });
 

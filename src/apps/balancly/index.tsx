@@ -5,6 +5,7 @@ import { Game, type Scores } from './game';
 import { AppHeader } from '@/components/app-header';
 import { GameOverlay, TiltControlHints, type GameScreen } from '@/components/game-overlay';
 import { useDocumentMeta } from '@/hooks/use-document-meta';
+import { t } from '@/apps/balancly/lib/i18n';
 
 type Status = 'ready' | 'playing' | 'over';
 
@@ -12,8 +13,8 @@ const READY: GameScreen = {
   icon: Play,
   tone: 'primary',
   title: 'Balancly',
-  description: 'Sammle die gelben Kugeln. Jede bringt einen neuen roten Gegner – berührst du einen, ist das Spiel vorbei.',
-  action: 'Spiel starten',
+  description: t('readyText'),
+  action: t('start'),
   actionIcon: Play,
 };
 
@@ -21,9 +22,9 @@ function gameOverScreen(score: number): GameScreen {
   return {
     icon: Skull,
     tone: 'destructive',
-    title: 'Game Over',
-    description: `Du hast ${score} ${score === 1 ? 'Kugel' : 'Kugeln'} gesammelt.`,
-    action: 'Neues Spiel',
+    title: t('overTitle'),
+    description: score === 1 ? t('overOne') : t('overMany', { n: score }),
+    action: t('newGame'),
     actionIcon: RotateCcw,
   };
 }
@@ -81,9 +82,9 @@ export default function BalanclyApp() {
 function ScoreBoard({ scores }: { scores: Scores }) {
   return (
     <div className="pointer-events-none absolute bottom-[max(env(safe-area-inset-bottom),1.5rem)] left-1/2 flex -translate-x-1/2 gap-4 rounded-lg whitespace-nowrap bg-background/80 px-4 py-2 text-sm font-medium tabular-nums backdrop-blur-sm">
-      <span>Punkte: {scores.score}</span>
-      <span>Rekord: {scores.highscore}</span>
-      <span className="text-muted-foreground">Gesamt: {scores.alltime}</span>
+      <span>{t('score', { n: scores.score })}</span>
+      <span>{t('highscore', { n: scores.highscore })}</span>
+      <span className="text-muted-foreground">{t('alltime', { n: scores.alltime })}</span>
     </div>
   );
 }

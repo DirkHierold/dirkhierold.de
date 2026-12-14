@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { SoundManager } from '@/apps/games/shared/SoundManager';
 import { UIStyles } from '@/apps/games/shared/UIStyles';
+import { t } from '@/apps/games/lib/i18n';
 
 export default class GameOverScene extends Phaser.Scene {
   constructor() {
@@ -16,12 +17,12 @@ export default class GameOverScene extends Phaser.Scene {
     overlay.fillRect(0, 0, width, height);
     
     // Game Over text with stroke for better visibility
-    this.add.text(width / 2, height / 2 - 80, 'Game Over', {
+    this.add.text(width / 2, height / 2 - 80, t('gameOver'), {
       ...UIStyles.text.gameOver
     }).setOrigin(0.5);
     
     // New Game button
-    const restartButton = this.add.text(width / 2, height / 2 + 50, 'New Game', {
+    const restartButton = this.add.text(width / 2, height / 2 + 50, t('newGameShort'), {
       ...UIStyles.button.primary
     }).setOrigin(0.5).setInteractive();
     

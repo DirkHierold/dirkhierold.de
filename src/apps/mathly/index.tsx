@@ -12,7 +12,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { useMathFeed } from "@/apps/mathly/hooks/use-mathfeed"
 import { useDocumentMeta } from "@/hooks/use-document-meta"
-import { language, t } from "@/apps/mathly/lib/i18n"
+import { t } from "@/apps/mathly/lib/i18n"
 import { cn } from "@/lib/utils"
 
 const BadgesView = lazy(() => import("@/apps/mathly/components/badges-view"))
@@ -34,7 +34,7 @@ function Shell({
 }
 
 export default function MathlyApp() {
-  useDocumentMeta({ title: t("appTitle"), description: t("appDescription"), lang: language })
+  useDocumentMeta({ title: t("appTitle"), description: t("appDescription") })
   const [view, setView] = useState<View>("home")
   const feed = useMathFeed()
 

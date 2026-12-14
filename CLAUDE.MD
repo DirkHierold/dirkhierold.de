@@ -36,6 +36,7 @@ Dirk Hierold's website and all his apps and games in ONE repo: a single Vite + R
 - **Game logic** stays framework-free in plain TS classes (`new Game(...)`, `dispose()`) that report state through callbacks; the React component owns all UI.
 - **Theme**: use `useTheme()` from `@/components/theme-provider`; never add a second ThemeProvider.
 - **Full-screen apps**: put `game-surface` (games: no touch gestures at all) or `app-surface` (other apps: no page scroll, pinch zoom kept) on the app's root element. NEVER style `html`/`body`/`#root` globally.
+- **Language**: the whole site speaks the browser language (German for `de*`, English otherwise), detected once in `src/lib/i18n.ts`; `main.tsx` sets `<html lang>`. NEVER hard-code UI text: shared components and site pages use `t` from `@/lib/messages`, each app has `lib/i18n.ts` with `createTranslator({ de, en })` (both languages, same keys, `{name}` placeholders). Brand names (app titles) stay untranslated. Dates go through `locale` / `Intl`.
 - **Tab title**: call `useDocumentMeta({ title })` from `@/hooks/use-document-meta` in the app component; it restores the site's title on unmount.
 - **Imports inside an app**: use `@/apps/<slug>/...` for the app's own modules and `@/components/...`, `@/lib/...` for shared ones. App-only CSS (no Tailwind) goes into the app folder and is imported by its `index.tsx`.
 - **Plain JS domain code** is allowed (`allowJs`), e.g. Mathly's `engine/`.

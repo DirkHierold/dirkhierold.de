@@ -1,3 +1,5 @@
+import { detectLanguage, language, locale, type Language } from "@/lib/i18n"
+
 const de = {
   appTitle: "Mathly – Mathe lernen",
   appDescription: "Mathe üben im schnellen Aufgaben-Feed.",
@@ -203,23 +205,10 @@ const en: Record<MessageKey, string> = {
     "Find the number that gives the radicand when multiplied by itself (three times for a cube root).",
 }
 
-export const dictionaries = { de, en }
-export type Language = keyof typeof dictionaries
-
-// Follows the device: German for a German browser, English for everything else.
-export function detectLanguage(
-  languages: readonly string[] | undefined = typeof navigator === "undefined"
-    ? undefined
-    : navigator.languages
-): Language {
-  const first = languages?.[0]?.toLowerCase() ?? ""
-  return first === "de" || first.startsWith("de-") ? "de" : "en"
-}
+export const dictionaries = { de, en } satisfies Record<Language, Record<MessageKey, string>>
+export { detectLanguage, language, locale, type Language }
 
 export const signed = (n: number) => `${n < 0 ? "−" : "+"}${Math.abs(n)}`
-
-export const language: Language = detectLanguage()
-export const locale = language === "de" ? "de-DE" : "en-US"
 
 export function translate(
   lang: Language,

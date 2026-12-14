@@ -6,6 +6,7 @@ import { Navigate, useParams } from "react-router"
 import { findGame, type GameEntry } from "@/apps/games/games"
 import { AppHeader } from "@/components/app-header"
 import { useDocumentMeta } from "@/hooks/use-document-meta"
+import { t } from "@/apps/games/lib/i18n"
 
 /** Runs one Phaser game full-screen below the header; unknown ids go back to the overview. */
 export function GamePlayer() {
@@ -41,7 +42,7 @@ function GameCanvas({ game }: { game: GameEntry }) {
       <div ref={containerRef} className="relative min-h-0 flex-1 overflow-hidden">
         {loading && (
           <LoaderCircle
-            aria-label="Lädt"
+            aria-label={t("loading")}
             className="absolute inset-0 m-auto size-8 animate-spin text-muted-foreground"
           />
         )}

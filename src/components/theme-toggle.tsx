@@ -2,10 +2,11 @@ import { Moon, Sun } from "lucide-react"
 
 import { useTheme } from "@/components/theme-provider"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import { t } from "@/lib/messages"
 
 const OPTIONS = [
-  { value: "light", icon: Sun, label: "Hell" },
-  { value: "dark", icon: Moon, label: "Dunkel" },
+  { value: "light", icon: Sun, label: t("themeLight") },
+  { value: "dark", icon: Moon, label: t("themeDark") },
 ] as const
 
 export function ThemeToggle() {
@@ -19,7 +20,7 @@ export function ThemeToggle() {
       onValueChange={(value) => {
         if (value === "light" || value === "dark") setTheme(value)
       }}
-      aria-label="Darstellung"
+      aria-label={t("theme")}
     >
       {OPTIONS.map(({ value, icon: Icon, label }) => (
         <ToggleGroupItem key={value} value={value} aria-label={label} className="size-9 short:size-8">

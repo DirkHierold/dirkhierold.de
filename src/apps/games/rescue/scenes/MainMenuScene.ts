@@ -7,6 +7,7 @@ import { Button } from "@/apps/games/shared/utils/Button";
 // import DataHandler from "../utils/DataHandler";
 import AudioKeys from "@/apps/games/shared/utils/consts/AudioKeys";
 import MousePlayerController from "@/apps/games/shared/utils/MousePlayerController";
+import { t } from '@/apps/games/lib/i18n';
 
 export default class MainMenuScene extends Phaser.Scene {
   musicOn: boolean = false;
@@ -82,7 +83,7 @@ export default class MainMenuScene extends Phaser.Scene {
     grid.placeAtIndexAndScale(23, title, 9, 1);
 
     // MusicToogle Button
-    const musicOnButton = new Button(0, 0, "Music", this, () => { });
+    const musicOnButton = new Button(0, 0, t('music'), this, () => { });
     musicOnButton.setAlpha(0.5);
     musicOnButton.on(EventKeys.PointerDown, () => {
       this.musicOn = !this.musicOn;
@@ -96,7 +97,7 @@ export default class MainMenuScene extends Phaser.Scene {
     grid.placeAtIndexAndScale(9, musicOnButton, 2, 1);
 
     // Play Game Button
-    const gameButton = new Button(0, 0, "Play", this, () => {
+    const gameButton = new Button(0, 0, t('play'), this, () => {
 
       // Important: Destroy the controller when the game is over
       if (this.playerController) {

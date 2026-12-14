@@ -9,6 +9,7 @@ import Obstacles from "@/apps/games/shared/Obstacles";
 import { AlignGrid } from "@/apps/games/shared/utils/AlignGrid";
 import { Button } from "@/apps/games/shared/utils/Button";
 import MousePlayerController from "@/apps/games/shared/utils/MousePlayerController";
+import { t } from '@/apps/games/lib/i18n';
 
 export default class GameScene extends Phaser.Scene {
   private gameWidth = 0;
@@ -73,7 +74,7 @@ export default class GameScene extends Phaser.Scene {
     console.log("Game Scene create");
 
     // MusicToggle Button
-    const musicOnButton = new Button(0, 0, "Music", this, () => { });
+    const musicOnButton = new Button(0, 0, t('music'), this, () => { });
     musicOnButton.on(EventKeys.PointerUp, () => {
       this.musicOn = !this.musicOn;
       this.registry.set("musicOn", this.musicOn);
@@ -86,7 +87,7 @@ export default class GameScene extends Phaser.Scene {
     this.menuGrid.placeAtIndexAndScale(9, musicOnButton, 2, 1);
 
     // Back Button
-    const backButton = new Button(0, 0, "Back", this, () => { });
+    const backButton = new Button(0, 0, t('back'), this, () => { });
     backButton.on(EventKeys.PointerUp, () => {
       this.dieCounter = 0;
       this.scene.start(SceneKeys.MainMenu);
@@ -110,7 +111,7 @@ export default class GameScene extends Phaser.Scene {
     );
     this.menuGrid.placeAtIndexAndScale(3, levelText, 2, 1);
 
-    this.deathText = this.add.text(0, 0, "Death: " + this.dieCounter, style);
+    this.deathText = this.add.text(0, 0, t('death', { n: this.dieCounter }), style);
     this.menuGrid.placeAtIndexAndScale(6, this.deathText, 2, 1);
 
     switch (this.level) {
@@ -500,7 +501,7 @@ export default class GameScene extends Phaser.Scene {
     const player = object1 as Phaser.Types.Physics.Arcade.ImageWithDynamicBody;
     player.setTint(0xff0000);
     this.dieCounter++;
-    this.deathText.setText("Death: " + this.dieCounter);
+    this.deathText.setText(t('death', { n: this.dieCounter }));
     this.menuGrid.placeAtIndexAndScale(6, this.deathText, 2, 1);
     this.restart(false);
   }

@@ -8,6 +8,7 @@ import { storageKey } from "@/lib/storage";
 const HIGHSCORE_KEY = storageKey("games", "evade-highscore");
 const ALLTIME_KEY = storageKey("games", "evade-alltime");
 import MousePlayerController from "@/apps/games/shared/utils/MousePlayerController"; // Import the new controller
+import { t } from '@/apps/games/lib/i18n';
 
 
 export default class GameScene extends Phaser.Scene {
@@ -47,7 +48,7 @@ export default class GameScene extends Phaser.Scene {
             align: "center",
         };
 
-        this.scoreText = this.add.text(centerX, startY, "Score: 0", style)
+        this.scoreText = this.add.text(centerX, startY, t('score', { n: 0 }), style)
             .setOrigin(0.5, 0)
             .setDepth(10);
 
@@ -55,11 +56,11 @@ export default class GameScene extends Phaser.Scene {
         this.highscore = Number(localStorage.getItem(HIGHSCORE_KEY)) || 0;
         this.alltime = Number(localStorage.getItem(ALLTIME_KEY)) || 0;
 
-        this.highscoreText = this.add.text(centerX, startY + 28 + 12, `Highscore: ${this.highscore}`, style)
+        this.highscoreText = this.add.text(centerX, startY + 28 + 12, t('highscore', { n: this.highscore }), style)
             .setOrigin(0.5, 0)
             .setDepth(10);
 
-        this.alltimeText = this.add.text(centerX, startY + 28 + 12 + 28 + 12, `Alltime: ${this.alltime}`, style)
+        this.alltimeText = this.add.text(centerX, startY + 28 + 12 + 28 + 12, t('alltime', { n: this.alltime }), style)
             .setOrigin(0.5, 0)
             .setDepth(10);
 
@@ -220,12 +221,12 @@ export default class GameScene extends Phaser.Scene {
         this.spawnEnemy();
         this.score++;
         this.alltime++;
-        this.scoreText.setText(`Score: ${this.score}`);
-        this.alltimeText.setText(`Alltime: ${this.alltime}`);
+        this.scoreText.setText(t('score', { n: this.score }));
+        this.alltimeText.setText(t('alltime', { n: this.alltime }));
         localStorage.setItem(ALLTIME_KEY, String(this.alltime));
         if (this.score > this.highscore) {
             this.highscore = this.score;
-            this.highscoreText.setText(`Highscore: ${this.highscore}`);
+            this.highscoreText.setText(t('highscore', { n: this.highscore }));
             localStorage.setItem(HIGHSCORE_KEY, String(this.highscore));
         }
     }
@@ -252,7 +253,7 @@ export default class GameScene extends Phaser.Scene {
             this.newGameButton.destroy();
         }
 
-        this.newGameButton = new Button(centerX, centerY, "NEW GAME", this, () => {
+        this.newGameButton = new Button(centerX, centerY, t('newGame'), this, () => {
             this.newGameButton.destroy();
             // Reset gameOver and resume physics before restart
             this.gameOver = false;

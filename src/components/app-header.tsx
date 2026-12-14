@@ -5,6 +5,7 @@ import { Link } from "react-router"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
+import { t } from "@/lib/messages"
 
 type AppHeaderProps = {
   title: string
@@ -34,12 +35,12 @@ export function AppHeader({ title, back = "/", start, center, end, className }: 
           <>
             {typeof back === "string" ? (
               <Button variant="ghost" size="icon" asChild className="-ml-2 short:size-8">
-                <Link to={back} aria-label={back === "/" ? "Zur Übersicht" : "Zurück"}>
+                <Link to={back} aria-label={back === "/" ? t("toHome") : t("back")}>
                   <ArrowLeft />
                 </Link>
               </Button>
             ) : (
-              <Button variant="ghost" size="icon" onClick={back} aria-label="Zurück" className="-ml-2 short:size-8">
+              <Button variant="ghost" size="icon" onClick={back} aria-label={t("back")} className="-ml-2 short:size-8">
                 <ArrowLeft />
               </Button>
             )}

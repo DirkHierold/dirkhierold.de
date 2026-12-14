@@ -14,16 +14,10 @@ import { Button } from '@/components/ui/button';
 import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { formatPastDate, t } from '@/apps/chess/lib/i18n';
+import { locale } from '@/lib/i18n';
 
 type InputMode = 'file' | 'text';
-
-function formatDate(timestamp: number): string {
-  const diffDays = Math.floor((Date.now() - timestamp) / (1000 * 60 * 60 * 24));
-  if (diffDays === 0) return 'Today';
-  if (diffDays === 1) return 'Yesterday';
-  if (diffDays < 7) return `${diffDays} days ago`;
-  return new Date(timestamp).toLocaleDateString();
-}
 
 export function HomePage() {
   const navigate = useNavigate();
@@ -38,12 +32,12 @@ export function HomePage() {
   const processPGNContent = (content: string, fileName?: string) => {
     const flashcards = parsePGNToFlashcards(content);
     if (flashcards.length === 0) {
-      setUploadError('No valid moves found in PGN file');
+      setUploadError(t('errNoMoves'));
       return;
     }
     saveRepertoire({
       id: crypto.randomUUID(),
-      name: fileName || `Repertoire ${new Date().toLocaleDateString()}`,
+      name: fileName || t('repertoireName', { date: new Date().toLocaleDateString(locale) }),
       flashcards,
       createdAt: Date.now(),
       totalCards: flashcards.length,
@@ -64,7 +58,7 @@ export function HomePage() {
       event.target.value = '';
     } catch (error) {
       console.error('Failed to parse PGN:', error);
-      setUploadError('Failed to parse PGN file. Please check the file format.');
+      setUploadError(t('errParseFile'));
     } finally {
       setIsUploading(false);
     }
@@ -72,7 +66,7 @@ export function HomePage() {
 
   const handleTextSubmit = () => {
     if (!pgnText.trim()) {
-      setUploadError('Please enter PGN text');
+      setUploadError(t('errEmptyText'));
       return;
     }
     setIsUploading(true);
@@ -82,14 +76,14 @@ export function HomePage() {
       setPgnText('');
     } catch (error) {
       console.error('Failed to parse PGN:', error);
-      setUploadError('Failed to parse PGN text. Please check the format.');
+      setUploadError(t('errParseText'));
     } finally {
       setIsUploading(false);
     }
   };
 
   const handleDelete = (repertoireId: string) => {
-    if (confirm('Are you sure you want to delete this repertoire?')) {
+    if (confirm(t('confirmDelete'))) {
       deleteRepertoire(repertoireId);
       reload();
     }
@@ -98,14 +92,14 @@ export function HomePage() {
   return (
     <ChessPage title="Chess">
       <div className="flex flex-col gap-1 py-2 text-center">
-        <h1 className="text-2xl font-semibold">Chess Opening Trainer</h1>
-        <p className="text-sm text-muted-foreground">Master your repertoire with spaced repetition</p>
+        <h1 className="text-2xl font-semibold">{t('title')}</h1>
+        <p className="text-sm text-muted-foreground">{t('subtitle')}</p>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle>Import a repertoire</CardTitle>
-          <CardDescription>Each line of the PGN becomes a chapter you train as White.</CardDescription>
+          <CardTitle>{t('importTitle')}</CardTitle>
+          <CardDescription>{t('importText')}</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
           <ToggleGroup
@@ -119,10 +113,10 @@ export function HomePage() {
             className="w-full"
           >
             <ToggleGroupItem value="file" className="flex-1">
-              <Upload /> Upload file
+              <Upload /> {t('uploadFile')}
             </ToggleGroupItem>
             <ToggleGroupItem value="text" className="flex-1">
-              <ClipboardPaste /> Paste text
+              <ClipboardPaste /> {t('pasteText')}
             </ToggleGroupItem>
           </ToggleGroup>
 
@@ -130,7 +124,7 @@ export function HomePage() {
             <Button asChild size="lg" variant="secondary" disabled={isUploading}>
               <label htmlFor="pgn-upload" className="cursor-pointer">
                 {isUploading ? <LoaderCircle className="animate-spin" /> : <Upload />}
-                {isUploading ? 'Processing…' : 'Choose PGN file'}
+                {isUploading ? t('processing') : t('chooseFile')}
                 <input
                   id="pgn-upload"
                   type="file"
@@ -144,7 +138,7 @@ export function HomePage() {
           ) : (
             <>
               <Textarea
-                placeholder="Paste your PGN text here…"
+                placeholder={t('pastePlaceholder')}
                 value={pgnText}
                 onChange={(event) => setPgnText(event.target.value)}
                 disabled={isUploading}
@@ -152,7 +146,7 @@ export function HomePage() {
                 className="font-mono text-xs"
               />
               <Button size="lg" onClick={handleTextSubmit} disabled={isUploading || !pgnText.trim()}>
-                {isUploading ? 'Processing…' : 'Import PGN'}
+                {isUploading ? t('processing') : t('importPgn')}
               </Button>
             </>
           )}
@@ -168,8 +162,8 @@ export function HomePage() {
 
       {repertoires.length === 0 ? (
         <div className="py-8 text-center text-muted-foreground">
-          <p>No repertoires yet</p>
-          <p className="text-sm">Upload a PGN file to get started</p>
+          <p>{t('emptyTitle')}</p>
+          <p className="text-sm">{t('emptyText')}</p>
         </div>
       ) : (
         <div className="flex flex-col gap-3">
@@ -189,13 +183,13 @@ export function HomePage() {
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2 text-lg font-semibold">
                     <span className="truncate">{repertoire.name}</span>
-                    {dueCount > 0 && <Badge>{dueCount} due</Badge>}
+                    {dueCount > 0 && <Badge>{t('dueBadge', { n: dueCount })}</Badge>}
                   </CardTitle>
                   <CardAction>
                     <Button
                       variant="ghost"
                       size="icon"
-                      aria-label="Delete repertoire"
+                      aria-label={t('deleteRepertoire')}
                       onClick={(event) => {
                         event.stopPropagation();
                         handleDelete(repertoire.id);
@@ -209,10 +203,10 @@ export function HomePage() {
                 <CardContent>
                   <StatGrid
                     stats={[
-                      { label: 'Total cards', value: repertoire.totalCards },
-                      { label: 'Accuracy', value: `${repertoire.stats.accuracy}%` },
+                      { label: t('totalCards'), value: repertoire.totalCards },
+                      { label: t('accuracy'), value: `${repertoire.stats.accuracy}%` },
                       {
-                        label: repertoire.longestStreak > 0 ? `Streak (best ${repertoire.longestStreak})` : 'Streak',
+                        label: repertoire.longestStreak > 0 ? t('streakBest', { n: repertoire.longestStreak }) : t('streak'),
                         value: (
                           <span className="inline-flex items-center gap-1">
                             <Flame className="size-4 text-orange-500" aria-hidden="true" />
@@ -225,7 +219,7 @@ export function HomePage() {
                 </CardContent>
                 {repertoire.lastStudied && (
                   <CardFooter className="text-xs text-muted-foreground">
-                    Last studied: {formatDate(repertoire.lastStudied)}
+                    {t('lastStudied', { when: formatPastDate(repertoire.lastStudied) })}
                   </CardFooter>
                 )}
               </Card>

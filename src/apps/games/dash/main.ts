@@ -4,6 +4,7 @@ import { Button } from "@/apps/games/shared/utils/Button";
 import Player from '@/apps/games/shared/Player';
 import Obstacles from '@/apps/games/shared/Obstacles';
 import AudioKeys from "@/apps/games/shared/utils/consts/AudioKeys";
+import { t } from '@/apps/games/lib/i18n';
 
 /** One obstacle of a level in dash-level.json; xWorld is the distance to the previous element. */
 type DashElement = {
@@ -44,7 +45,7 @@ export default class GameScene extends Phaser.Scene {
     }
 
     showMusicButton() {
-        new Button(0, 0, "Music", this, () => {
+        new Button(0, 0, t('music'), this, () => {
 
             this.musicOn = !this.musicOn;
             if (this.musicOn) {
@@ -61,7 +62,7 @@ export default class GameScene extends Phaser.Scene {
         this.gameFinished = false;
         this.attemptScore += 1;
 
-        const attemptText = this.add.text(this.game.canvas.width / 2, this.game.canvas.height / 2 - 100, 'Attempt ' + this.attemptScore, { fontSize: '32px', color: '#000' }).setOrigin(0.5, 0.5).setDepth(1000);
+        const attemptText = this.add.text(this.game.canvas.width / 2, this.game.canvas.height / 2 - 100, t('attempt', { n: this.attemptScore }), { fontSize: '32px', color: '#000' }).setOrigin(0.5, 0.5).setDepth(1000);
         // Remove attemptScoreText after a short time
         this.time.delayedCall(700, () => {
             attemptText.destroy();
@@ -230,7 +231,7 @@ export default class GameScene extends Phaser.Scene {
 
             } else if (elementData.type == 'goal') {
                 // stoppe das spiel, zeige den highscore an und einen button um das Spiel neu zu starten
-                this.add.text(400, 300, 'You reached the goal with ' + this.attemptScore + ' attempt' + (this.attemptScore == 1 ? '!' : 's!'), { fontSize: '32px', color: '#000' })
+                this.add.text(400, 300, (this.attemptScore == 1 ? t('goalOne') : t('goalMany', { n: this.attemptScore })), { fontSize: '32px', color: '#000' })
                     .setOrigin(0.5);
                 this.handleGameFinished()
             } else if (elementData.type.startsWith('color-')) {
@@ -304,7 +305,7 @@ export default class GameScene extends Phaser.Scene {
             this.newGameButton.destroy();
         }
 
-        this.newGameButton = new Button(centerX, centerY, "NEW GAME", this, () => {
+        this.newGameButton = new Button(centerX, centerY, t('newGame'), this, () => {
             this.newGameButton.destroy();
             this.scene.restart();
         });

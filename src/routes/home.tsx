@@ -5,6 +5,7 @@ import { apps, type AppEntry } from "@/apps"
 import { GithubIcon } from "@/components/github-icon"
 import { Button } from "@/components/ui/button"
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { t } from "@/lib/messages"
 
 export function Home() {
   return (
@@ -18,11 +19,8 @@ export function Home() {
           />
         </Link>
         <div className="flex flex-col gap-3">
-          <h1 className="text-3xl font-semibold">Hi, I'm Dirk.</h1>
-          <p className="text-muted-foreground">
-            Game developer and AI enthusiast. Father of two sons, passionate about continuous learning and personal
-            growth. Every commit lands on GitHub for you to fork & remix.
-          </p>
+          <h1 className="text-3xl font-semibold">{t("heroTitle")}</h1>
+          <p className="text-muted-foreground">{t("heroText")}</p>
           <div className="flex justify-center gap-2 sm:justify-start">
             <Button variant="outline" size="icon" asChild>
               <a href="https://github.com/DirkHierold" aria-label="GitHub" target="_blank" rel="noreferrer">
@@ -30,7 +28,7 @@ export function Home() {
               </a>
             </Button>
             <Button variant="outline" size="icon" asChild>
-              <a href="mailto:dirk@dirkhierold.de" aria-label="E-Mail">
+              <a href="mailto:dirk@dirkhierold.de" aria-label={t("email")}>
                 <Mail />
               </a>
             </Button>
@@ -39,7 +37,7 @@ export function Home() {
       </section>
 
       <section className="py-8">
-        <h2 className="mb-6 text-2xl font-semibold">Apps & Games</h2>
+        <h2 className="mb-6 text-2xl font-semibold">{t("appsTitle")}</h2>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {apps.map((app) => (
             <AppTile key={app.slug} app={app} />

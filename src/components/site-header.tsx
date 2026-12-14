@@ -4,10 +4,11 @@ import { GithubIcon } from "@/components/github-icon"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
+import { t } from "@/lib/messages"
 
 const NAV = [
-  { to: "/", label: "Apps" },
-  { to: "/about", label: "About" },
+  { to: "/", label: t("navApps") },
+  { to: "/about", label: t("navAbout") },
 ] as const
 
 export function SiteHeader() {
@@ -16,7 +17,7 @@ export function SiteHeader() {
       <Link to="/" className="text-lg font-semibold whitespace-nowrap">
         Dirk Hierold
       </Link>
-      <nav className="flex items-center gap-1">
+      <nav className="flex items-center gap-1" aria-label={t("navLabel")}>
         {NAV.map(({ to, label }) => (
           <NavLink
             key={to}

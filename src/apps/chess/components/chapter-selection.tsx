@@ -8,18 +8,9 @@ import type { Flashcard } from '@/apps/chess/types';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
+import { formatNextReview, t } from '@/apps/chess/lib/i18n';
 
 const isDue = (chapter: Flashcard): boolean => chapter.nextReviewDate <= Date.now();
-
-function formatNextReview(timestamp: number): string {
-  const now = Date.now();
-  if (timestamp <= now) return 'Due now';
-  const diffDays = Math.ceil((timestamp - now) / (1000 * 60 * 60 * 24));
-  if (diffDays === 1) return 'Tomorrow';
-  if (diffDays < 7) return `In ${diffDays} days`;
-  if (diffDays < 30) return `In ${Math.ceil(diffDays / 7)} weeks`;
-  return `In ${Math.ceil(diffDays / 30)} months`;
-}
 
 export function ChapterSelection() {
   const { repertoireId } = useParams<{ repertoireId: string }>();
@@ -33,10 +24,10 @@ export function ChapterSelection() {
   return (
     <ChessPage title={name} back={paths.home}>
       <p className="text-sm text-muted-foreground">
-        {dueCount} of {chapters.length} due for review
+        {t('dueOf', { due: dueCount, total: chapters.length })}
       </p>
       {chapters.length === 0 ? (
-        <p className="py-8 text-center text-muted-foreground">No chapters found</p>
+        <p className="py-8 text-center text-muted-foreground">{t('noChapters')}</p>
       ) : (
         <div className="flex flex-col gap-3">
           {chapters.map((chapter, index) => {
@@ -55,20 +46,20 @@ export function ChapterSelection() {
               >
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2 font-semibold">
-                    <span className="truncate">{chapter.name || `Chapter ${index + 1}`}</span>
-                    {due && <Badge>Due</Badge>}
+                    <span className="truncate">{chapter.name || t('chapter', { n: index + 1 })}</span>
+                    {due && <Badge>{t('due')}</Badge>}
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
                   <StatGrid
                     stats={[
-                      { label: 'Mistakes', value: chapter.mistakeIndices?.length ?? 0 },
-                      { label: 'Completed', value: chapter.repetitions },
+                      { label: t('mistakes'), value: chapter.mistakeIndices?.length ?? 0 },
+                      { label: t('completed'), value: chapter.repetitions },
                     ]}
                   />
                 </CardContent>
                 <CardFooter className="text-xs text-muted-foreground">
-                  Next review: {formatNextReview(chapter.nextReviewDate)}
+                  {t('nextReview', { when: formatNextReview(chapter.nextReviewDate) })}
                 </CardFooter>
               </Card>
             );

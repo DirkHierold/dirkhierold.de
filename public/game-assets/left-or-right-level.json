@@ -1,0 +1,50 @@
+[
+  {
+    "type": "platform-pair",
+    "y": 650,
+    "width": 150,
+    "height": 50,
+    "breakLeft": true
+  },
+  {
+    "type": "platform-pair",
+    "y": 550,
+    "width": 150,
+    "height": 50,
+    "breakLeft": false
+  },
+  {
+    "type": "platform-pair",
+    "y": 450,
+    "width": 150,
+    "height": 50,
+    "breakLeft": true
+  },
+  {
+    "type": "platform-pair",
+    "y": 350,
+    "width": 150,
+    "height": 50,
+    "breakLeft": false
+  },
+  {
+    "type": "platform-pair",
+    "y": 250,
+    "width": 150,
+    "height": 50,
+    "breakLeft": false
+  },
+  {
+    "type": "platform-pair",
+    "y": 150,
+    "width": 150,
+    "height": 50,
+    "breakLeft": true
+  },
+  {
+    "type": "goal",
+    "y": 50,
+    "width": 200,
+    "height": 50
+  }
+]

@@ -68,15 +68,28 @@ export default defineConfig(({ command }) => ({
         // Precache the code of all apps (installed in the background after the first visit),
         // but only the root index.html: the route shells are identical copies of it.
         globPatterns: ["index.html", "**/*.{js,css,woff2,ico,png,svg,jpg,webmanifest}"],
+        // Game assets (sprites, audio, levels) are loaded only when a game is opened.
+        globIgnores: ["game-assets/**"],
         navigateFallback: "index.html",
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         cleanupOutdatedCaches: true,
-        // Heavy binaries (WebAssembly, later audio) are cached the first time an app needs them.
+        // Heavy binaries (WebAssembly, game assets) are cached the first time an app needs them.
         runtimeCaching: [
           {
             urlPattern: ({ url }) => url.pathname.endsWith(".wasm"),
             handler: "CacheFirst",
             options: { cacheName: "app-binaries", expiration: { maxEntries: 20 } },
+          },
+          {
+            // Audio needs range requests to work from the cache (Safari).
+            urlPattern: ({ url }) => url.pathname.startsWith("/game-assets/"),
+            handler: "CacheFirst",
+            options: {
+              cacheName: "game-assets",
+              expiration: { maxEntries: 200 },
+              cacheableResponse: { statuses: [0, 200] },
+              rangeRequests: true,
+            },
           },
         ],
       },
@@ -93,7 +106,8 @@ export default defineConfig(({ command }) => ({
     host: true,
   },
   build: {
-    // Apps are lazy-loaded per route, so large app chunks (Three.js, later Phaser) are expected.
-    chunkSizeWarningLimit: 1000,
+    // Apps are lazy-loaded per route, so large app chunks (Three.js, Phaser) are expected.
+    // Phaser 4 alone is about 1.5 MB minified.
+    chunkSizeWarningLimit: 1600,
   },
 }))

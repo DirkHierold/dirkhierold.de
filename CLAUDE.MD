@@ -45,6 +45,7 @@ Dirk Hierold's website and all his apps and games in ONE repo: a single Vite + R
   (`renderer.dispose()` + `renderer.forceContextLoss()`) / `Phaser.Game.destroy(true)` in the effect cleanup.
 - **localStorage**: all apps share one origin; always build keys with `storageKey("<slug>", "<key>")` from `@/lib/storage`.
 - **Nested routes** inside an app: render `<Routes>` with relative paths in the app's `index.tsx` (the app is mounted at `/<slug>/*`) and keep absolute links in one `lib/paths.ts` (see `src/apps/chess`). Redirect with `<Navigate>`, never call `navigate()` during render.
+- **Phaser games** live in `src/apps/games/<id>/` and are listed in `src/apps/games/games.ts` (served at `/games/<id>`). Each `main.ts` exports `createGame(parent)` instead of starting a game on import; `GamePlayer` calls it and `game.destroy(true)` on unmount. Always `import Phaser from 'phaser'` (there is no global), load assets from `/game-assets/...`, and remove `window`/`document` listeners on `Phaser.Scenes.Events.SHUTDOWN` and `DESTROY`. Use `const` objects instead of `enum` (`erasableSyntaxOnly`).
 - **Big binaries** (wasm, audio): they are runtime-cached by the service worker, not precached. Add new file types to `runtimeCaching` in `vite.config.ts`.
 
 ### Build Verification Process
@@ -70,11 +71,11 @@ npm install <package>@latest # update; then npm run build, fix issues, never dow
 - `src/router.tsx` - all routes: site pages + one lazy route per app
 - `src/routes/` - site pages (`home.tsx` with app tiles and `EXTERNAL_APPS`, `about.tsx`, `not-found.tsx`) and layouts (`root.tsx`, `site-layout.tsx`)
 - `src/apps/index.ts` - app registry by convention (globs `src/apps/*/index.tsx` and `meta.ts`)
-- `src/apps/<slug>/` - one folder per app (currently: `marbly`, `balancly`, `mathly`, `chess`); larger apps keep their own `components/`, `hooks/`, `lib/` inside it and may have a spec (e.g. `src/apps/mathly/spec.md`)
+- `src/apps/<slug>/` - one folder per app (currently: `marbly`, `balancly`, `mathly`, `chess`, `games`); larger apps keep their own `components/`, `hooks/`, `lib/` inside it and may have a spec (e.g. `src/apps/mathly/spec.md`)
 - `src/components/ui/` - shadcn components (add new ones with `npx shadcn@latest add <name>`)
 - `src/components/` - shared components: `app-header`, `game-overlay` (start/win/game-over card + `TiltControlHints`), `site-header`, `theme-provider`, `theme-toggle`, `github-icon`
 - `src/lib/` - `storage.ts` (namespaced localStorage keys), `app-meta.ts`, `utils.ts` (`cn`)
 - `src/hooks/` - `use-document-meta.ts` (per-page title/description/lang), `use-theme-color-meta.ts`
 - `src/styles.css` - the one Tailwind theme (shadcn tokens, `success` and `series-1..5` colours, `app-surface`/`game-surface`, safe-area utilities, animations `pop`, `celebrate`, `shake`, `halo`)
-- `public/` - favicons, PWA icons, avatar
+- `public/` - favicons, PWA icons, avatar; `public/game-assets/` holds the sprites, audio and level JSON of the Phaser games (runtime-cached, not precached)
 </file_map>

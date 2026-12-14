@@ -10,6 +10,7 @@ My website and all my apps and games in one repo: a single Vite + React app, ins
 | Balancly | `/balancly` |
 | Mathly | `/mathly` |
 | Chess Opening Trainer | `/chess` |
+| Games (Prototype, Rescue, Evade, Dash, Left or Right) | `/games` |
 
 Every folder in `src/apps/` is an app served at `/<folder>`. See `CLAUDE.MD` for the conventions.
 

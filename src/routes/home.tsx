@@ -1,4 +1,4 @@
-import { ArrowUpRight, Gamepad2, Mail, Music } from "lucide-react"
+import { ArrowUpRight, Mail, Music } from "lucide-react"
 import { Link } from "react-router"
 
 import { apps } from "@/apps"
@@ -12,7 +12,6 @@ import type { AppMeta } from "@/lib/app-meta"
  * has moved into src/apps/.
  */
 const EXTERNAL_APPS: (AppMeta & { href: string })[] = [
-  { title: "Games", description: "Collection of interactive browser games", icon: Gamepad2, order: 30, href: "https://games.dirkhierold.de" },
   { title: "Music", description: "Create and practice musical ideas", icon: Music, order: 50, href: "https://music.dirkhierold.de" },
 ]
 

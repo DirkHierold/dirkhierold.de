@@ -1,26 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
-import { Keyboard, Play, RotateCcw, Smartphone, Trophy, type LucideIcon } from 'lucide-react';
+import { Keyboard, Play, RotateCcw, Smartphone, Trophy } from 'lucide-react';
 
 import { Game, type GameStatus } from './Game';
 import { AppHeader } from '@/components/app-header';
+import { GameOverlay, TiltControlHints, type GameScreen } from '@/components/game-overlay';
 import { useTheme } from '@/components/theme-provider';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import { cn } from '@/lib/utils';
 
-type Screen = {
-  icon: LucideIcon;
-  iconClass: string;
-  title: string;
-  description: string;
-  action: string;
-  actionIcon: LucideIcon;
-};
-
-const SCREENS: Record<Exclude<GameStatus, 'playing'>, Screen> = {
+const SCREENS: Record<Exclude<GameStatus, 'playing'>, GameScreen> = {
   ready: {
     icon: Play,
-    iconClass: 'bg-primary/10 text-primary',
+    tone: 'primary',
     title: 'Marbly',
     description: 'Roll die Murmel über die Rampe in den Zielring. Fällst du runter, ist das Spiel vorbei.',
     action: 'Spiel starten',
@@ -28,7 +18,7 @@ const SCREENS: Record<Exclude<GameStatus, 'playing'>, Screen> = {
   },
   won: {
     icon: Trophy,
-    iconClass: 'bg-success/15 text-success',
+    tone: 'success',
     title: 'Geschafft!',
     description: 'Du hast das Ziel erreicht.',
     action: 'Nochmal spielen',
@@ -36,7 +26,7 @@ const SCREENS: Record<Exclude<GameStatus, 'playing'>, Screen> = {
   },
   lost: {
     icon: RotateCcw,
-    iconClass: 'bg-destructive/10 text-destructive',
+    tone: 'destructive',
     title: 'Game Over',
     description: 'Die Murmel ist von der Plattform gefallen.',
     action: 'Nochmal versuchen',
@@ -92,7 +82,11 @@ export default function MarblyApp() {
       />
       <main className="relative min-h-0 flex-1">
         <div ref={containerRef} className="absolute inset-0" />
-        {!playing && <Overlay screen={SCREENS[status]} showControls={status === 'ready'} onAction={start} />}
+        {!playing && (
+          <GameOverlay screen={SCREENS[status]} onAction={start}>
+            {status === 'ready' && <TiltControlHints />}
+          </GameOverlay>
+        )}
       </main>
     </div>
   );
@@ -105,46 +99,5 @@ function ControlBadge({ usingGyro }: { usingGyro: boolean }) {
       <Icon className="size-4" aria-hidden="true" />
       {usingGyro ? 'Neigen' : 'WASD'}
     </span>
-  );
-}
-
-function Overlay({ screen, showControls, onAction }: { screen: Screen; showControls: boolean; onAction: () => void }) {
-  const { icon: Icon, actionIcon: ActionIcon } = screen;
-  return (
-    <div className="absolute inset-0 flex items-center justify-center bg-background/40 p-4 pb-safe-bottom backdrop-blur-sm">
-      <Card className="w-full max-w-sm animate-pop">
-        <CardHeader className="justify-items-center text-center">
-          <div className={cn('mb-2 flex size-14 items-center justify-center rounded-full', screen.iconClass)}>
-            <Icon className="size-7" aria-hidden="true" />
-          </div>
-          <CardTitle className="text-2xl font-semibold">{screen.title}</CardTitle>
-          <CardDescription>{screen.description}</CardDescription>
-        </CardHeader>
-        {showControls && (
-          <CardContent>
-            <div className="grid grid-cols-2 gap-2 text-xs">
-              <ControlHint icon={Smartphone} title="iPhone" text="Gerät neigen" />
-              <ControlHint icon={Keyboard} title="Desktop" text="WASD / Pfeiltasten" />
-            </div>
-          </CardContent>
-        )}
-        <CardFooter>
-          <Button size="lg" className="w-full" onClick={onAction} autoFocus>
-            <ActionIcon data-icon="inline-start" />
-            {screen.action}
-          </Button>
-        </CardFooter>
-      </Card>
-    </div>
-  );
-}
-
-function ControlHint({ icon: Icon, title, text }: { icon: LucideIcon; title: string; text: string }) {
-  return (
-    <div className="flex flex-col items-center gap-1 rounded-lg bg-muted p-3 text-center">
-      <Icon className="size-5 text-muted-foreground" aria-hidden="true" />
-      <span className="font-semibold">{title}</span>
-      <span className="text-muted-foreground">{text}</span>
-    </div>
   );
 }

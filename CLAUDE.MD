@@ -33,6 +33,8 @@ Dirk Hierold's website and all his apps and games in ONE repo: a single Vite + R
 
 ### Rules for App Code
 - **Header**: use `AppHeader` from `@/components/app-header` (back link, title, theme toggle). No own headers.
+- **Game screens**: start / win / game-over cards use `GameOverlay` from `@/components/game-overlay`; tilt games add `<TiltControlHints />`.
+- **Game logic** stays framework-free in plain TS classes (`new Game(...)`, `dispose()`) that report state through callbacks; the React component owns all UI.
 - **Theme**: use `useTheme()` from `@/components/theme-provider`; never add a second ThemeProvider.
 - **Full-screen games**: put the `game-surface` utility on the app's root element. NEVER style `html`/`body`/`#root` globally.
 - **Cleanup on unmount**: the page is not reloaded between apps. Every app must stop its
@@ -64,9 +66,9 @@ npm install <package>@latest # update; then npm run build, fix issues, never dow
 - `src/router.tsx` - all routes: site pages + one lazy route per app
 - `src/routes/` - site pages (`home.tsx` with app tiles and `EXTERNAL_APPS`, `about.tsx`, `not-found.tsx`) and layouts (`root.tsx`, `site-layout.tsx`)
 - `src/apps/index.ts` - app registry by convention (globs `src/apps/*/index.tsx` and `meta.ts`)
-- `src/apps/<slug>/` - one folder per app (currently: `marbly`)
+- `src/apps/<slug>/` - one folder per app (currently: `marbly`, `balancly`)
 - `src/components/ui/` - shadcn components (add new ones with `npx shadcn@latest add <name>`)
-- `src/components/` - shared components: `app-header`, `site-header`, `theme-provider`, `theme-toggle`, `github-icon`
+- `src/components/` - shared components: `app-header`, `game-overlay` (start/win/game-over card + `TiltControlHints`), `site-header`, `theme-provider`, `theme-toggle`, `github-icon`
 - `src/lib/` - `storage.ts` (namespaced localStorage keys), `app-meta.ts`, `utils.ts` (`cn`)
 - `src/styles.css` - the one Tailwind theme (shadcn tokens, `success` colour, `game-surface`, safe-area utilities)
 - `public/` - favicons, PWA icons, avatar

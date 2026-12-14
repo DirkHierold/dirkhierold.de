@@ -11,6 +11,7 @@ My website and all my apps and games in one repo: a single Vite + React app, ins
 | Mathly | `/mathly` |
 | Chess Opening Trainer | `/chess` |
 | Games (Prototype, Rescue, Evade, Dash, Left or Right) | `/games` |
+| Music | `/music` |
 
 Every folder in `src/apps/` is an app served at `/<folder>`. See `CLAUDE.MD` for the conventions.
 
@@ -36,3 +37,5 @@ This repository uses dual licensing:
 - **Code & code snippets**: Licensed under the [MIT License](LICENSE)
 
 See the [LICENSE](LICENSE) file for full details.
+
+The piano samples in `public/music-assets/piano/` are from the [Salamander Grand Piano](https://archive.org/details/SalamanderGrandPianoV3) by Alexander Holm, licensed under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).

@@ -69,12 +69,12 @@ export default defineConfig(({ command }) => ({
         // Precache the code of all apps (installed in the background after the first visit),
         // but only the root index.html: the route shells are identical copies of it.
         globPatterns: ["index.html", "**/*.{js,css,woff2,ico,png,svg,jpg,webmanifest}"],
-        // Game assets (sprites, audio, levels) are loaded only when a game is opened.
-        globIgnores: ["game-assets/**"],
+        // Game and music assets (sprites, audio, levels) are loaded only when an app needs them.
+        globIgnores: ["game-assets/**", "music-assets/**"],
         navigateFallback: "index.html",
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         cleanupOutdatedCaches: true,
-        // Heavy binaries (WebAssembly, game assets) are cached the first time an app needs them.
+        // Heavy binaries (WebAssembly, game and music assets) are cached the first time an app needs them.
         runtimeCaching: [
           {
             urlPattern: ({ url }) => url.pathname.endsWith(".wasm"),
@@ -83,10 +83,10 @@ export default defineConfig(({ command }) => ({
           },
           {
             // Audio needs range requests to work from the cache (Safari).
-            urlPattern: ({ url }) => url.pathname.startsWith("/game-assets/"),
+            urlPattern: ({ url }) => /^\/(game|music)-assets\//.test(url.pathname),
             handler: "CacheFirst",
             options: {
-              cacheName: "game-assets",
+              cacheName: "app-assets",
               expiration: { maxEntries: 200 },
               cacheableResponse: { statuses: [0, 200] },
               rangeRequests: true,

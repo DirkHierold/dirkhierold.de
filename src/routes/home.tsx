@@ -1,29 +1,12 @@
-import { ArrowUpRight, Mail, Music } from "lucide-react"
+import { Mail } from "lucide-react"
 import { Link } from "react-router"
 
-import { apps } from "@/apps"
+import { apps, type AppEntry } from "@/apps"
 import { GithubIcon } from "@/components/github-icon"
 import { Button } from "@/components/ui/button"
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import type { AppMeta } from "@/lib/app-meta"
-
-/**
- * Apps that still live on their own deployment. Remove an entry once the app
- * has moved into src/apps/.
- */
-const EXTERNAL_APPS: (AppMeta & { href: string })[] = [
-  { title: "Music", description: "Create and practice musical ideas", icon: Music, order: 50, href: "https://music.dirkhierold.de" },
-]
-
-/** A home-page tile: an app inside this site (`to`) or one still hosted elsewhere (`href`). */
-type Tile = AppMeta & { key: string } & ({ to: string } | { href: string })
 
 export function Home() {
-  const tiles: Tile[] = [
-    ...apps.map((app) => ({ ...app, key: app.slug, to: `/${app.slug}` })),
-    ...EXTERNAL_APPS.map((app) => ({ ...app, key: app.href })),
-  ].sort((a, b) => a.order - b.order)
-
   return (
     <>
       <section className="flex flex-col items-center gap-6 py-8 text-center sm:flex-row sm:items-start sm:text-left">
@@ -58,8 +41,8 @@ export function Home() {
       <section className="py-8">
         <h2 className="mb-6 text-2xl font-semibold">Apps & Games</h2>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {tiles.map((tile) => (
-            <AppTile key={tile.key} tile={tile} />
+          {apps.map((app) => (
+            <AppTile key={app.slug} app={app} />
           ))}
         </div>
       </section>
@@ -67,32 +50,19 @@ export function Home() {
   )
 }
 
-const TILE_LINK_CLASS = "block rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-
-function AppTile({ tile }: { tile: Tile }) {
-  const { title, description, icon: Icon } = tile
-  const external = "href" in tile
-  const card = (
-    <Card className="h-full transition-colors hover:bg-muted/50">
-      <CardHeader>
-        <div className="mb-2 flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
-          <Icon className="size-5" aria-hidden="true" />
-        </div>
-        <CardTitle className="flex items-center gap-1 text-lg font-semibold">
-          {title}
-          {external && <ArrowUpRight className="size-4 text-muted-foreground" aria-hidden="true" />}
-        </CardTitle>
-        <CardDescription>{description}</CardDescription>
-      </CardHeader>
-    </Card>
-  )
-  return external ? (
-    <a href={tile.href} className={TILE_LINK_CLASS}>
-      {card}
-    </a>
-  ) : (
-    <Link to={tile.to} className={TILE_LINK_CLASS}>
-      {card}
+function AppTile({ app }: { app: AppEntry }) {
+  const { slug, title, description, icon: Icon } = app
+  return (
+    <Link to={`/${slug}`} className="block rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+      <Card className="h-full transition-colors hover:bg-muted/50">
+        <CardHeader>
+          <div className="mb-2 flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
+            <Icon className="size-5" aria-hidden="true" />
+          </div>
+          <CardTitle className="text-lg font-semibold">{title}</CardTitle>
+          <CardDescription>{description}</CardDescription>
+        </CardHeader>
+      </Card>
     </Link>
   )
 }

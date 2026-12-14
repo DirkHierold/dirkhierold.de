@@ -29,7 +29,6 @@ Dirk Hierold's website and all his apps and games in ONE repo: a single Vite + R
 2. Create `src/apps/<slug>/meta.ts` exporting `meta: AppMeta` (title, description, lucide icon, order).
 3. Done: `src/apps/index.ts` picks it up via `import.meta.glob`, the router serves it at `/<slug>/*`,
    the home page shows a tile, and `vite.config.ts` emits `dist/<slug>/index.html` for GitHub Pages.
-4. If the app was listed in `EXTERNAL_APPS` in `src/routes/home.tsx`, remove that entry.
 
 ### Rules for App Code
 - **Header**: use `AppHeader` from `@/components/app-header` (back link, title, theme toggle). No own headers. Sub-pages of an app set `back` to their parent path (or a handler that saves first); `start` replaces back link + title, e.g. with a close button.
@@ -40,7 +39,7 @@ Dirk Hierold's website and all his apps and games in ONE repo: a single Vite + R
 - **Tab title**: call `useDocumentMeta({ title })` from `@/hooks/use-document-meta` in the app component; it restores the site's title on unmount.
 - **Imports inside an app**: use `@/apps/<slug>/...` for the app's own modules and `@/components/...`, `@/lib/...` for shared ones. App-only CSS (no Tailwind) goes into the app folder and is imported by its `index.tsx`.
 - **Plain JS domain code** is allowed (`allowJs`), e.g. Mathly's `engine/`.
-- **Tests**: Vitest is the one test runner (config in `vite.config.ts`, environment `happy-dom`, setup `src/test/setup.ts` with jest-dom matchers). Put `*.test.{js,ts,tsx}` next to the code; use `@testing-library/react` for component tests. Read files with `resolve(import.meta.dirname, ...)`, not `new URL(..., import.meta.url)`.
+- **Tests**: Vitest is the one test runner (config in `vite.config.ts`, environment `happy-dom`, setup `src/test/setup.ts` with jest-dom matchers). Put `*.test.{js,ts,tsx}` next to the code or in the app's `test/` folder; use `@testing-library/react` for component tests. Read files with `resolve(import.meta.dirname, ...)`, not `new URL(..., import.meta.url)`.
 - **Cleanup on unmount**: the page is not reloaded between apps. Every app must stop its
   `requestAnimationFrame` loops, remove window listeners, close its `AudioContext`, and dispose WebGL
   (`renderer.dispose()` + `renderer.forceContextLoss()`) / `Phaser.Game.destroy(true)` in the effect cleanup.
@@ -70,13 +69,13 @@ npm install <package>@latest # update; then npm run build, fix issues, never dow
 - `vite.config.ts` - the single Vite config: PWA, route shells for GitHub Pages, `@` alias, dev HTTPS (mkcert)
 - `src/main.tsx` - entry: ThemeProvider + RouterProvider
 - `src/router.tsx` - all routes: site pages + one lazy route per app
-- `src/routes/` - site pages (`home.tsx` with app tiles and `EXTERNAL_APPS`, `about.tsx`, `not-found.tsx`) and layouts (`root.tsx`, `site-layout.tsx`)
+- `src/routes/` - site pages (`home.tsx` with one tile per app, `about.tsx`, `not-found.tsx`) and layouts (`root.tsx`, `site-layout.tsx`)
 - `src/apps/index.ts` - app registry by convention (globs `src/apps/*/index.tsx` and `meta.ts`)
-- `src/apps/<slug>/` - one folder per app (currently: `marbly`, `balancly`, `mathly`, `chess`, `games`); larger apps keep their own `components/`, `hooks/`, `lib/` inside it and may have a spec (e.g. `src/apps/mathly/spec.md`)
+- `src/apps/<slug>/` - one folder per app (currently: `marbly`, `balancly`, `mathly`, `chess`, `games`, `music`); larger apps keep their own `components/`, `hooks/`, `lib/` inside it and may have a spec (e.g. `src/apps/mathly/spec.md`)
 - `src/components/ui/` - shadcn components (add new ones with `npx shadcn@latest add <name>`)
 - `src/components/` - shared components: `app-header`, `game-overlay` (start/win/game-over card + `TiltControlHints`), `site-header`, `theme-provider`, `theme-toggle`, `github-icon`
-- `src/lib/` - `storage.ts` (namespaced localStorage keys), `app-meta.ts`, `utils.ts` (`cn`)
+- `src/lib/` - `storage.ts` (namespaced localStorage keys), `i18n.ts` (browser language de/en, `createTranslator`), `app-meta.ts`, `utils.ts` (`cn`)
 - `src/hooks/` - `use-document-meta.ts` (per-page title/description/lang), `use-theme-color-meta.ts`
 - `src/styles.css` - the one Tailwind theme (shadcn tokens, `success` and `series-1..5` colours, `app-surface`/`game-surface`, safe-area utilities, animations `pop`, `celebrate`, `shake`, `halo`)
-- `public/` - favicons, PWA icons, avatar; `public/game-assets/` holds the sprites, audio and level JSON of the Phaser games (runtime-cached, not precached)
+- `public/` - favicons, PWA icons, avatar; `public/game-assets/` (Phaser sprites, audio, levels) and `public/music-assets/` (piano samples) are runtime-cached, not precached
 </file_map>

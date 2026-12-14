@@ -1,4 +1,4 @@
-import { ArrowUpRight, Calculator, Crown, Gamepad2, Mail, Music } from "lucide-react"
+import { ArrowUpRight, Crown, Gamepad2, Mail, Music } from "lucide-react"
 import { Link } from "react-router"
 
 import { apps } from "@/apps"
@@ -14,7 +14,6 @@ import type { AppMeta } from "@/lib/app-meta"
 const EXTERNAL_APPS: (AppMeta & { href: string })[] = [
   { title: "Chess", description: "Master chess openings with spaced repetition", icon: Crown, order: 20, href: "https://chess.dirkhierold.de" },
   { title: "Games", description: "Collection of interactive browser games", icon: Gamepad2, order: 30, href: "https://games.dirkhierold.de" },
-  { title: "Math", description: "Interactive mathematics learning platform", icon: Calculator, order: 40, href: "https://math.dirkhierold.de" },
   { title: "Music", description: "Create and practice musical ideas", icon: Music, order: 50, href: "https://music.dirkhierold.de" },
 ]
 

@@ -8,6 +8,7 @@ My website and all my apps and games in one repo: a single Vite + React app, ins
 |---|---|
 | Marbly | `/marbly` |
 | Balancly | `/balancly` |
+| Mathly | `/mathly` |
 
 Every folder in `src/apps/` is an app served at `/<folder>`. See `CLAUDE.MD` for the conventions.
 
@@ -17,6 +18,7 @@ Every folder in `src/apps/` is an app served at `/<folder>`. See `CLAUDE.MD` for
 |---|---|
 | `npm install` | Install dependencies |
 | `npm run dev` | Dev server (HTTPS via mkcert, reachable in the local network) |
+| `npm test` | Run the unit tests (`src/**/*.test.js`) |
 | `npm run build` | Typecheck and build to `./dist/` |
 | `npm run preview` | Preview the build locally |
 

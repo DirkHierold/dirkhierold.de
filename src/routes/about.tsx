@@ -1,4 +1,7 @@
+import { useDocumentMeta } from "@/hooks/use-document-meta"
+
 export function About() {
+  useDocumentMeta({ title: "About · Dirk Hierold" })
   return (
     <article className="flex flex-col items-start gap-8 py-8 md:flex-row">
       <img src="/dirk-avatar.jpg" alt="Dirk Hierold" className="w-full rounded-lg md:max-w-[281px] md:shrink-0" />

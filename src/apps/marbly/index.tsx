@@ -5,6 +5,7 @@ import { Game, type GameStatus } from './Game';
 import { AppHeader } from '@/components/app-header';
 import { GameOverlay, TiltControlHints, type GameScreen } from '@/components/game-overlay';
 import { useTheme } from '@/components/theme-provider';
+import { useDocumentMeta } from '@/hooks/use-document-meta';
 import { Button } from '@/components/ui/button';
 
 const SCREENS: Record<Exclude<GameStatus, 'playing'>, GameScreen> = {
@@ -35,6 +36,7 @@ const SCREENS: Record<Exclude<GameStatus, 'playing'>, GameScreen> = {
 };
 
 export default function MarblyApp() {
+  useDocumentMeta({ title: 'Marbly' });
   const { theme } = useTheme();
   const containerRef = useRef<HTMLDivElement>(null);
   const gameRef = useRef<Game | null>(null);

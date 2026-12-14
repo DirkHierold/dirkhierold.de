@@ -36,7 +36,10 @@ Dirk Hierold's website and all his apps and games in ONE repo: a single Vite + R
 - **Game screens**: start / win / game-over cards use `GameOverlay` from `@/components/game-overlay`; tilt games add `<TiltControlHints />`.
 - **Game logic** stays framework-free in plain TS classes (`new Game(...)`, `dispose()`) that report state through callbacks; the React component owns all UI.
 - **Theme**: use `useTheme()` from `@/components/theme-provider`; never add a second ThemeProvider.
-- **Full-screen games**: put the `game-surface` utility on the app's root element. NEVER style `html`/`body`/`#root` globally.
+- **Full-screen apps**: put `game-surface` (games: no touch gestures at all) or `app-surface` (other apps: no page scroll, pinch zoom kept) on the app's root element. NEVER style `html`/`body`/`#root` globally.
+- **Tab title**: call `useDocumentMeta({ title })` from `@/hooks/use-document-meta` in the app component; it restores the site's title on unmount.
+- **Imports inside an app**: use `@/apps/<slug>/...` for the app's own modules and `@/components/...`, `@/lib/...` for shared ones. App-only CSS (no Tailwind) goes into the app folder and is imported by its `index.tsx`.
+- **Plain JS domain code** is allowed (`allowJs`), e.g. Mathly's `engine/`; its tests are `*.test.js` files run by `node --test`.
 - **Cleanup on unmount**: the page is not reloaded between apps. Every app must stop its
   `requestAnimationFrame` loops, remove window listeners, close its `AudioContext`, and dispose WebGL
   (`renderer.dispose()` + `renderer.forceContextLoss()`) / `Phaser.Game.destroy(true)` in the effect cleanup.
@@ -46,6 +49,7 @@ Dirk Hierold's website and all his apps and games in ONE repo: a single Vite + R
 
 ### Build Verification Process
 ```bash
+npm test           # node --test for all src/**/*.test.js (also runs in CI before the build)
 npm run build      # tsc + vite build: the check to run after every change
 npm run preview    # only when specifically requested
 ```
@@ -66,10 +70,11 @@ npm install <package>@latest # update; then npm run build, fix issues, never dow
 - `src/router.tsx` - all routes: site pages + one lazy route per app
 - `src/routes/` - site pages (`home.tsx` with app tiles and `EXTERNAL_APPS`, `about.tsx`, `not-found.tsx`) and layouts (`root.tsx`, `site-layout.tsx`)
 - `src/apps/index.ts` - app registry by convention (globs `src/apps/*/index.tsx` and `meta.ts`)
-- `src/apps/<slug>/` - one folder per app (currently: `marbly`, `balancly`)
+- `src/apps/<slug>/` - one folder per app (currently: `marbly`, `balancly`, `mathly`); larger apps keep their own `components/`, `hooks/`, `lib/` inside it and may have a spec (e.g. `src/apps/mathly/spec.md`)
 - `src/components/ui/` - shadcn components (add new ones with `npx shadcn@latest add <name>`)
 - `src/components/` - shared components: `app-header`, `game-overlay` (start/win/game-over card + `TiltControlHints`), `site-header`, `theme-provider`, `theme-toggle`, `github-icon`
 - `src/lib/` - `storage.ts` (namespaced localStorage keys), `app-meta.ts`, `utils.ts` (`cn`)
-- `src/styles.css` - the one Tailwind theme (shadcn tokens, `success` colour, `game-surface`, safe-area utilities)
+- `src/hooks/` - `use-document-meta.ts` (per-page title/description/lang), `use-theme-color-meta.ts`
+- `src/styles.css` - the one Tailwind theme (shadcn tokens, `success` and `series-1..5` colours, `app-surface`/`game-surface`, safe-area utilities, animations `pop`, `celebrate`, `shake`, `halo`)
 - `public/` - favicons, PWA icons, avatar
 </file_map>

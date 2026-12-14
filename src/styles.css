@@ -133,10 +133,21 @@
 /* Shared additions for all apps */
 :root {
   --success: oklch(0.627 0.194 149.214);
+  /* Five categorical colours for charts and topics (e.g. Mathly's topic rings). */
+  --series-1: oklch(0.58 0.14 255);
+  --series-2: oklch(0.62 0.12 185);
+  --series-3: oklch(0.68 0.14 70);
+  --series-4: oklch(0.56 0.15 315);
+  --series-5: oklch(0.62 0.15 25);
 }
 
 .dark {
   --success: oklch(0.723 0.219 149.579);
+  --series-1: oklch(0.72 0.12 255);
+  --series-2: oklch(0.76 0.11 185);
+  --series-3: oklch(0.8 0.13 70);
+  --series-4: oklch(0.72 0.13 315);
+  --series-5: oklch(0.74 0.13 25);
 }
 
 @theme inline {
@@ -150,6 +161,20 @@
 
 @utility pb-safe-bottom {
   padding-bottom: max(env(safe-area-inset-bottom), 0.75rem);
+}
+
+/* Full-screen app surface: fills the viewport and never scrolls or rubber-bands, but keeps pinch zoom.
+   Use it on the root element of a non-game app (inner areas may scroll with overflow-y-auto). */
+@utility app-surface {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 /* Full-screen game surface: fills the viewport and never scrolls, zooms or rubber-bands.
@@ -187,4 +212,58 @@
 
 .animate-pop {
   animation: pop 0.25s ease-out;
+}
+
+/* Celebrations: a bigger, slightly slower pop. */
+@keyframes celebrate {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.animate-celebrate {
+  animation: celebrate 0.3s ease-out;
+}
+
+/* Wrong answer feedback. */
+@keyframes shake {
+  20%,
+  60% {
+    transform: translateX(-5px);
+  }
+  40%,
+  80% {
+    transform: translateX(5px);
+  }
+}
+
+.animate-shake {
+  animation: shake 0.35s ease;
+}
+
+/* A soft halo pulsing behind a recommended element (set --halo-scale to tune its reach). */
+@keyframes halo {
+  0% {
+    transform: scale(1);
+    opacity: 0.45;
+  }
+  100% {
+    transform: scale(var(--halo-scale, 1.14));
+    opacity: 0;
+  }
+}
+
+.animate-halo {
+  animation: halo 2s ease-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-halo {
+    animation: none;
+  }
 }

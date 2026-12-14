@@ -22,7 +22,7 @@ export function ThemeToggle() {
       aria-label="Darstellung"
     >
       {OPTIONS.map(({ value, icon: Icon, label }) => (
-        <ToggleGroupItem key={value} value={value} aria-label={label} className="size-9">
+        <ToggleGroupItem key={value} value={value} aria-label={label} className="size-9 short:size-8">
           <Icon className="size-4" />
         </ToggleGroupItem>
       ))}

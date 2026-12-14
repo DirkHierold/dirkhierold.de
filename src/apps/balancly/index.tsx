@@ -4,6 +4,7 @@ import { Play, RotateCcw, Skull } from 'lucide-react';
 import { Game, type Scores } from './game';
 import { AppHeader } from '@/components/app-header';
 import { GameOverlay, TiltControlHints, type GameScreen } from '@/components/game-overlay';
+import { useDocumentMeta } from '@/hooks/use-document-meta';
 
 type Status = 'ready' | 'playing' | 'over';
 
@@ -28,6 +29,7 @@ function gameOverScreen(score: number): GameScreen {
 }
 
 export default function BalanclyApp() {
+  useDocumentMeta({ title: 'Balancly' });
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const gameRef = useRef<Game | null>(null);

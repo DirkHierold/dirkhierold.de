@@ -1,9 +1,10 @@
-import test from 'node:test';
+import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
 import { fittedMathScale, sharedMathScale } from '../math-layout.js';
 
-const read = file => readFile(new URL(`../../${file}`, import.meta.url), 'utf8');
+const read = file => readFile(resolve(import.meta.dirname, '../..', file), 'utf8');
 const [block, fit] = await Promise.all([
     read('components/math-block.tsx'),
     read('hooks/use-math-fit.ts')

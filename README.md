@@ -20,7 +20,7 @@ Every folder in `src/apps/` is an app served at `/<folder>`. See `CLAUDE.MD` for
 |---|---|
 | `npm install` | Install dependencies |
 | `npm run dev` | Dev server (HTTPS via mkcert, reachable in the local network) |
-| `npm test` | Run the unit tests (`src/**/*.test.js`) |
+| `npm test` | Run all tests with Vitest |
 | `npm run build` | Typecheck and build to `./dist/` |
 | `npm run preview` | Preview the build locally |
 

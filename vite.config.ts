@@ -2,9 +2,10 @@ import { existsSync, readdirSync } from "node:fs"
 import { resolve } from "node:path"
 import tailwindcss from "@tailwindcss/vite"
 import react from "@vitejs/plugin-react"
-import { defineConfig, type Plugin } from "vite"
+import type { Plugin } from "vite"
 import mkcert from "vite-plugin-mkcert"
 import { VitePWA } from "vite-plugin-pwa"
+import { defineConfig } from "vitest/config"
 
 const SRC = resolve(import.meta.dirname, "src")
 
@@ -109,5 +110,11 @@ export default defineConfig(({ command }) => ({
     // Apps are lazy-loaded per route, so large app chunks (Three.js, Phaser) are expected.
     // Phaser 4 alone is about 1.5 MB minified.
     chunkSizeWarningLimit: 1600,
+  },
+  test: {
+    // One test runner for the whole repo: *.test.{js,ts,tsx} next to the code they test.
+    include: ["src/**/*.test.{js,ts,tsx}"],
+    environment: "happy-dom",
+    setupFiles: ["src/test/setup.ts"],
   },
 }))

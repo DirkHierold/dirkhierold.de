@@ -39,7 +39,8 @@ Dirk Hierold's website and all his apps and games in ONE repo: a single Vite + R
 - **Full-screen apps**: put `game-surface` (games: no touch gestures at all) or `app-surface` (other apps: no page scroll, pinch zoom kept) on the app's root element. NEVER style `html`/`body`/`#root` globally.
 - **Tab title**: call `useDocumentMeta({ title })` from `@/hooks/use-document-meta` in the app component; it restores the site's title on unmount.
 - **Imports inside an app**: use `@/apps/<slug>/...` for the app's own modules and `@/components/...`, `@/lib/...` for shared ones. App-only CSS (no Tailwind) goes into the app folder and is imported by its `index.tsx`.
-- **Plain JS domain code** is allowed (`allowJs`), e.g. Mathly's `engine/`; its tests are `*.test.js` files run by `node --test`.
+- **Plain JS domain code** is allowed (`allowJs`), e.g. Mathly's `engine/`.
+- **Tests**: Vitest is the one test runner (config in `vite.config.ts`, environment `happy-dom`, setup `src/test/setup.ts` with jest-dom matchers). Put `*.test.{js,ts,tsx}` next to the code; use `@testing-library/react` for component tests. Read files with `resolve(import.meta.dirname, ...)`, not `new URL(..., import.meta.url)`.
 - **Cleanup on unmount**: the page is not reloaded between apps. Every app must stop its
   `requestAnimationFrame` loops, remove window listeners, close its `AudioContext`, and dispose WebGL
   (`renderer.dispose()` + `renderer.forceContextLoss()`) / `Phaser.Game.destroy(true)` in the effect cleanup.
@@ -50,7 +51,7 @@ Dirk Hierold's website and all his apps and games in ONE repo: a single Vite + R
 
 ### Build Verification Process
 ```bash
-npm test           # node --test for all src/**/*.test.js (also runs in CI before the build)
+npm test           # vitest run: all src/**/*.test.{js,ts,tsx} (also runs in CI before the build)
 npm run build      # tsc + vite build: the check to run after every change
 npm run preview    # only when specifically requested
 ```

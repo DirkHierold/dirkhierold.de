@@ -32,7 +32,7 @@ Dirk Hierold's website and all his apps and games in ONE repo: a single Vite + R
 4. If the app was listed in `EXTERNAL_APPS` in `src/routes/home.tsx`, remove that entry.
 
 ### Rules for App Code
-- **Header**: use `AppHeader` from `@/components/app-header` (back link, title, theme toggle). No own headers.
+- **Header**: use `AppHeader` from `@/components/app-header` (back link, title, theme toggle). No own headers. Sub-pages of an app set `back` to their parent path (or a handler that saves first); `start` replaces back link + title, e.g. with a close button.
 - **Game screens**: start / win / game-over cards use `GameOverlay` from `@/components/game-overlay`; tilt games add `<TiltControlHints />`.
 - **Game logic** stays framework-free in plain TS classes (`new Game(...)`, `dispose()`) that report state through callbacks; the React component owns all UI.
 - **Theme**: use `useTheme()` from `@/components/theme-provider`; never add a second ThemeProvider.
@@ -44,7 +44,7 @@ Dirk Hierold's website and all his apps and games in ONE repo: a single Vite + R
   `requestAnimationFrame` loops, remove window listeners, close its `AudioContext`, and dispose WebGL
   (`renderer.dispose()` + `renderer.forceContextLoss()`) / `Phaser.Game.destroy(true)` in the effect cleanup.
 - **localStorage**: all apps share one origin; always build keys with `storageKey("<slug>", "<key>")` from `@/lib/storage`.
-- **Nested routes** inside an app: use relative `<Routes>`/`<Link>`; the app is mounted at `/<slug>/*`.
+- **Nested routes** inside an app: render `<Routes>` with relative paths in the app's `index.tsx` (the app is mounted at `/<slug>/*`) and keep absolute links in one `lib/paths.ts` (see `src/apps/chess`). Redirect with `<Navigate>`, never call `navigate()` during render.
 - **Big binaries** (wasm, audio): they are runtime-cached by the service worker, not precached. Add new file types to `runtimeCaching` in `vite.config.ts`.
 
 ### Build Verification Process
@@ -70,7 +70,7 @@ npm install <package>@latest # update; then npm run build, fix issues, never dow
 - `src/router.tsx` - all routes: site pages + one lazy route per app
 - `src/routes/` - site pages (`home.tsx` with app tiles and `EXTERNAL_APPS`, `about.tsx`, `not-found.tsx`) and layouts (`root.tsx`, `site-layout.tsx`)
 - `src/apps/index.ts` - app registry by convention (globs `src/apps/*/index.tsx` and `meta.ts`)
-- `src/apps/<slug>/` - one folder per app (currently: `marbly`, `balancly`, `mathly`); larger apps keep their own `components/`, `hooks/`, `lib/` inside it and may have a spec (e.g. `src/apps/mathly/spec.md`)
+- `src/apps/<slug>/` - one folder per app (currently: `marbly`, `balancly`, `mathly`, `chess`); larger apps keep their own `components/`, `hooks/`, `lib/` inside it and may have a spec (e.g. `src/apps/mathly/spec.md`)
 - `src/components/ui/` - shadcn components (add new ones with `npx shadcn@latest add <name>`)
 - `src/components/` - shared components: `app-header`, `game-overlay` (start/win/game-over card + `TiltControlHints`), `site-header`, `theme-provider`, `theme-toggle`, `github-icon`
 - `src/lib/` - `storage.ts` (namespaced localStorage keys), `app-meta.ts`, `utils.ts` (`cn`)

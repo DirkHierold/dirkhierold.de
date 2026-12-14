@@ -8,6 +8,8 @@ import { cn } from "@/lib/utils"
 
 type AppHeaderProps = {
   title: string
+  /** Where the back arrow leads: a path (default "/", the site's home) or a handler, e.g. to save first. */
+  back?: string | (() => void)
   /** Replaces the default back link + title, e.g. with a close button while a round is running. */
   start?: ReactNode
   center?: ReactNode
@@ -19,7 +21,7 @@ type AppHeaderProps = {
  * The one header every app uses: one fixed-height, opaque bar (no blur, so iOS glass chrome stays crisp).
  * Back to home and title left, status exactly centred, actions and theme toggle right.
  */
-export function AppHeader({ title, start, center, end, className }: AppHeaderProps) {
+export function AppHeader({ title, back = "/", start, center, end, className }: AppHeaderProps) {
   return (
     <header
       className={cn(
@@ -30,11 +32,17 @@ export function AppHeader({ title, start, center, end, className }: AppHeaderPro
       <div className="flex min-w-0 items-center gap-1">
         {start ?? (
           <>
-            <Button variant="ghost" size="icon" asChild className="-ml-2 short:size-8">
-              <Link to="/" aria-label="Zur Übersicht">
+            {typeof back === "string" ? (
+              <Button variant="ghost" size="icon" asChild className="-ml-2 short:size-8">
+                <Link to={back} aria-label={back === "/" ? "Zur Übersicht" : "Zurück"}>
+                  <ArrowLeft />
+                </Link>
+              </Button>
+            ) : (
+              <Button variant="ghost" size="icon" onClick={back} aria-label="Zurück" className="-ml-2 short:size-8">
                 <ArrowLeft />
-              </Link>
-            </Button>
+              </Button>
+            )}
             <span className="truncate text-lg font-semibold">{title}</span>
           </>
         )}

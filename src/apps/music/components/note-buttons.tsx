@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 
 import { audioEngine } from '@/apps/music/audio-engine';
-import { keyName, t } from '@/apps/music/lib/i18n';
+import { displayNote, keyName, t } from '@/apps/music/lib/i18n';
 import { useStore } from '@/apps/music/store';
 import { CHROMATIC_NOTES, MAJOR_SCALES, NOTE_COLORS, durationToComponents, getChordInfo, type NoteDuration, type Roman } from '@/apps/music/types';
 import { Switch } from '@/components/ui/switch';
@@ -267,7 +267,7 @@ export function NoteButtons() {
               color={NOTE_COLORS[note.replace('#', '').replace('b', '')] || '#888'}
               onClick={() => handleNoteClick(note)}
             >
-              {note}
+              {displayNote(note)}
             </ColorButton>
           ))}
         </div>
@@ -281,7 +281,7 @@ export function NoteButtons() {
             return (
               <ColorButton key={roman} color={chordInfo.color} onClick={() => handleChordClick(roman)}>
                 <span className="text-sm">{roman}</span>
-                <span className="text-[10px] opacity-80">{chordInfo.name}{qualitySuffix}</span>
+                <span className="text-[10px] opacity-80">{displayNote(chordInfo.name)}{qualitySuffix}</span>
               </ColorButton>
             );
           })}

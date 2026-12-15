@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { audioEngine } from '@/apps/music/audio-engine';
+import { displayNote } from '@/apps/music/lib/i18n';
 import { useStore } from '@/apps/music/store';
 import { CHROMATIC_NOTES, MAJOR_SCALES, NOTE_COLORS } from '@/apps/music/types';
 import { cn } from '@/lib/utils';
@@ -140,7 +141,7 @@ export function FreePlayView() {
               onTouchEnd={(e) => handleTouchEnd(e, noteData.pitch)}
               onTouchCancel={(e) => handleTouchEnd(e, noteData.pitch)}
             >
-              {noteData.note}
+              {displayNote(noteData.note)}
             </button>
           );
         })}

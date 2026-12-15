@@ -1,7 +1,7 @@
 import { cn } from '@/lib/utils';
 import { useEffect, useRef } from 'react';
 
-import { t } from '@/apps/music/lib/i18n';
+import { displayNote, t } from '@/apps/music/lib/i18n';
 import { NOTE_COLORS } from '@/apps/music/types';
 
 export interface NoteOption {
@@ -60,7 +60,7 @@ export function NoteRondel({ x, y, options, onSelect, onClose }: NoteRondelProps
           <button
             type="button"
             key={`${option.pitch}-${option.fret}-${index}`}
-            aria-label={isEmpty ? t('emptyNote') : `${option.noteName}, ${option.fret === 0 ? t('openString') : t('fret', { n: option.fret })}`}
+            aria-label={isEmpty ? t('emptyNote') : `${displayNote(option.noteName)}, ${option.fret === 0 ? t('openString') : t('fret', { n: option.fret })}`}
             className={cn(
               'flex size-9 items-center justify-center rounded-full border-2 text-xs font-bold shadow-sm transition-transform hover:scale-115',
               isEmpty ? 'border-muted-foreground text-muted-foreground' : 'border-white text-white',

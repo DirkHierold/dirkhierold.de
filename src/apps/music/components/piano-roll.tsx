@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect, useMemo } from 'react';
 import { useStore } from '@/apps/music/store';
 import { MAJOR_SCALES, CHROMATIC_NOTES, NOTE_COLORS, getChordInfo, getChordNotes, durationToComponents, type Chord, type Note, type NoteDuration, type Roman } from '@/apps/music/types';
-import { t } from '@/apps/music/lib/i18n';
+import { displayNote, t } from '@/apps/music/lib/i18n';
 import { cn } from '@/lib/utils';
 import { audioEngine } from '@/apps/music/audio-engine';
 import { NoteRondel, type NoteOption } from '@/apps/music/components/note-rondel';
@@ -1330,7 +1330,7 @@ export function PianoRoll() {
             )}
             {reversedNotes.map((pitch) => (
               <Row key={pitch}>
-                <NoteLabel>{pitch}</NoteLabel>
+                <NoteLabel>{displayNote(pitch)}</NoteLabel>
                 <Timeline>
                   {Array.from({ length: beatsPerRow }).map((_, beatIndex) => {
                     const absoluteBeat = rowStartBeat + beatIndex;
@@ -1383,7 +1383,7 @@ export function PianoRoll() {
                           }}
                           onMouseDown={(e) => handleNoteMouseDown(e, note.id)}
                         >
-                          {!isContinuation && noteName}
+                          {!isContinuation && displayNote(noteName)}
                           {!isContinuation && <ResizeHandle onMouseDown={(e) => handleResizeMouseDown(e, note.id)} />}
                         </NoteBlock>
                       );
@@ -1445,7 +1445,7 @@ export function PianoRoll() {
                         {!isContinuation && (
                           <>
                             <ChordRomanLabel>{chord.roman}</ChordRomanLabel>
-                            <ChordNameLabel>{chordInfo.name}{qualitySuffix}</ChordNameLabel>
+                            <ChordNameLabel>{displayNote(chordInfo.name)}{qualitySuffix}</ChordNameLabel>
                           </>
                         )}
                         {!isContinuation && <ResizeHandle onMouseDown={(e) => handleChordResizeMouseDown(e, chord.id)} />}

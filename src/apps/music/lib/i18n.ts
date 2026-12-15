@@ -15,6 +15,12 @@ export const t = createTranslator({
     key: "Tonart",
     tempo: "Tempo",
     keyName: "{root}-Dur",
+    noteSharp: "{note}is",
+    noteFlat: "{note}es",
+    noteB: "H",
+    noteBb: "B",
+    noteEb: "Es",
+    noteAb: "As",
     undo: "Rückgängig",
     redo: "Wiederholen",
     songName: "Songname",
@@ -47,6 +53,12 @@ export const t = createTranslator({
     key: "Key",
     tempo: "Tempo",
     keyName: "{root} Major",
+    noteSharp: "{note}#",
+    noteFlat: "{note}b",
+    noteB: "B",
+    noteBb: "Bb",
+    noteEb: "Eb",
+    noteAb: "Ab",
     undo: "Undo",
     redo: "Redo",
     songName: "Song name",
@@ -67,5 +79,25 @@ export const t = createTranslator({
   },
 })
 
-/** Display name of a key id like "Bb Major", e.g. "Bb-Dur" in German. */
-export const keyName = (key: string) => t("keyName", { root: key.replace(/ Major$/, "") })
+/**
+ * Display name of a note id, with or without octave: "F#4" is "Fis4" in German, "B" is "H", "Bb" is "B".
+ * Only for display; songs, audio and MusicXML always use the international ids.
+ */
+export function displayNote(id: string): string {
+  const [, letter, accidental, octave] = /^([A-G])([#b]?)(\d*)$/.exec(id) ?? []
+  if (letter === undefined) return id
+  return noteWithoutOctave(letter, accidental) + octave
+}
+
+function noteWithoutOctave(letter: string, accidental: string): string {
+  const natural = letter === "B" ? t("noteB") : letter
+  if (accidental === "#") return t("noteSharp", { note: natural })
+  if (accidental === "") return natural
+  if (letter === "B") return t("noteBb")
+  if (letter === "E") return t("noteEb")
+  if (letter === "A") return t("noteAb")
+  return t("noteFlat", { note: natural })
+}
+
+/** Display name of a key id like "Bb Major", e.g. "B-Dur" in German. */
+export const keyName = (key: string) => t("keyName", { root: displayNote(key.replace(/ Major$/, "")) })

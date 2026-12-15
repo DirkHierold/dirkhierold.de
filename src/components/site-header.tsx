@@ -1,8 +1,6 @@
 import { Link, useLocation } from "react-router"
 
 import { AppHeader } from "@/components/app-header"
-import { GithubIcon } from "@/components/github-icon"
-import { Button } from "@/components/ui/button"
 
 /** The shared AppHeader for the site pages, always visible: plain site name on the home page, back link elsewhere. */
 export function SiteHeader() {
@@ -17,13 +15,6 @@ export function SiteHeader() {
               Dirk Hierold
             </Link>
           ) : undefined
-        }
-        end={
-          <Button variant="ghost" size="icon" asChild className="hidden sm:inline-flex">
-            <a href="https://github.com/DirkHierold" aria-label="GitHub" target="_blank" rel="noreferrer">
-              <GithubIcon />
-            </a>
-          </Button>
         }
         className="mx-auto w-full max-w-5xl"
       />

@@ -25,7 +25,7 @@ Dirk Hierold's website and all his apps and games in ONE repo: a single Vite + R
 
 ### Adding an App (convention, no registration needed)
 1. Create `src/apps/<slug>/index.tsx` with a **default export** component (the whole app).
-2. Create `src/apps/<slug>/meta.ts` exporting `meta: AppMeta` (title, description, lucide icon, order, optional `thumbnail` image instead of the icon).
+2. Create `src/apps/<slug>/meta.ts` exporting `meta: AppMeta` (title, description, order, `thumbnail`) and add `src/apps/<slug>/thumbnail.png`: a square screenshot of the running app, 192 x 192 px, without language-dependent text.
 3. Done: `src/apps/index.ts` picks it up via `import.meta.glob`, the router serves it at `/<slug>/*`,
    the home page shows a tile, and `vite.config.ts` emits `dist/<slug>/index.html` for GitHub Pages.
 
@@ -75,7 +75,7 @@ npm install <package>@latest # update; then npm run build, fix issues, never dow
 - `src/apps/<slug>/` - one folder per app (currently: `marbly`, `balancly`, `mathly`, `chess`, `music` and the Phaser games `prototype`, `rescue`, `evade`, `dash`, `left-or-right`); larger apps keep their own `components/`, `hooks/`, `lib/` inside it and may have a spec (e.g. `src/apps/mathly/spec.md`)
 - `src/phaser/` - shared code of the Phaser games: `phaser-app.tsx` (runs a game below the header), `i18n.ts`, player, enemies, managers, `utils/`
 - `src/components/ui/` - shadcn components (add new ones with `npx shadcn@latest add <name>`)
-- `src/components/` - shared components: `app-header`, `game-overlay` (start/win/game-over card + `TiltControlHints`), `site-header`, `theme-provider`, `theme-toggle`, `github-icon`
+- `src/components/` - shared components: `app-header`, `game-overlay` (start/win/game-over card + `TiltControlHints`), `site-header`, `site-footer` (GitHub and email links), `theme-provider`, `theme-toggle`, `github-icon`
 - `src/lib/` - `storage.ts` (namespaced localStorage keys), `i18n.ts` (browser language de/en, `createTranslator`), `app-meta.ts`, `utils.ts` (`cn`)
 - `src/hooks/` - `use-document-meta.ts` (per-page title/description), `use-theme-color-meta.ts`
 - `src/styles.css` - the one Tailwind theme (shadcn tokens, `success` and `series-1..5` colours, `app-surface`/`game-surface`, safe-area utilities, animations `pop`, `celebrate`, `shake`, `halo`)

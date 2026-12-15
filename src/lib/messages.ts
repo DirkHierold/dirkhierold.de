@@ -15,10 +15,6 @@ export const t = createTranslator({
     hintTilt: "Gerät neigen",
     hintDesktop: "Desktop",
     hintKeys: "WASD / Pfeiltasten",
-    heroTitle: "Hi, ich bin Dirk.",
-    heroText:
-      "Spieleentwickler und KI-Enthusiast. Vater von zwei Söhnen, mit Leidenschaft fürs Dazulernen. Jeder Commit landet auf GitHub, zum Forken und Weiterbauen.",
-    appsTitle: "Apps & Spiele",
     notFound: "Diese Seite gibt es nicht.",
   },
   en: {
@@ -34,10 +30,6 @@ export const t = createTranslator({
     hintTilt: "Tilt the device",
     hintDesktop: "Desktop",
     hintKeys: "WASD / arrow keys",
-    heroTitle: "Hi, I'm Dirk.",
-    heroText:
-      "Game developer and AI enthusiast. Father of two sons, passionate about continuous learning and personal growth. Every commit lands on GitHub for you to fork & remix.",
-    appsTitle: "Apps & Games",
     notFound: "This page does not exist.",
   },
 })

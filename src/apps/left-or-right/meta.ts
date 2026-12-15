@@ -1,12 +1,10 @@
-import { Gamepad2 } from "lucide-react"
-
 import type { AppMeta } from "@/lib/app-meta"
 import { t } from "@/phaser/i18n"
+import thumbnail from "@/apps/left-or-right/thumbnail.png"
 
 export const meta: AppMeta = {
   title: "Left or Right",
   description: t("leftOrRight"),
-  icon: Gamepad2,
-  thumbnail: "/game-assets/images/leftOrRight.png",
+  thumbnail,
   order: 34,
 }

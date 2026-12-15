@@ -1,12 +1,10 @@
-import { Gamepad2 } from "lucide-react"
-
 import type { AppMeta } from "@/lib/app-meta"
 import { t } from "@/phaser/i18n"
+import thumbnail from "@/apps/prototype/thumbnail.png"
 
 export const meta: AppMeta = {
   title: "Prototype",
   description: t("prototype"),
-  icon: Gamepad2,
-  thumbnail: "/game-assets/images/prototype.png",
+  thumbnail,
   order: 30,
 }

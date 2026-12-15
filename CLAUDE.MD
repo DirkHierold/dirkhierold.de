@@ -44,6 +44,7 @@ Dirk Hierold's website and all his apps and games in ONE repo: a single Vite + R
   `requestAnimationFrame` loops, remove window listeners, close its `AudioContext`, and dispose WebGL
   (`renderer.dispose()` + `renderer.forceContextLoss()`) / `Phaser.Game.destroy(true)` in the effect cleanup.
 - **localStorage**: all apps share one origin; always build keys with `storageKey("<slug>", "<key>")` from `@/lib/storage`.
+- **Last page**: opening the site at `/` (browser or home screen icon) continues at the page that was open last (`src/lib/last-page.ts`, wired up in `src/router.tsx`); deep links always win. So every app URL must work when opened directly, and redirect to a parent page when its data is gone.
 - **Nested routes** inside an app: render `<Routes>` with relative paths in the app's `index.tsx` (the app is mounted at `/<slug>/*`) and keep absolute links in one `lib/paths.ts` (see `src/apps/chess`). Redirect with `<Navigate>`, never call `navigate()` during render.
 - **Phaser games** are normal apps (`src/apps/<slug>/`, one tile each); their `index.tsx` renders `PhaserApp` from `@/phaser/phaser-app`. Shared game code and texts live in `src/phaser/`. Each `main.ts` exports `createGame(parent)` instead of starting a game on import; `PhaserApp` calls it and `game.destroy(true)` on unmount. Always `import Phaser from 'phaser'` (there is no global), load assets from `/game-assets/...`, and remove `window`/`document` listeners on `Phaser.Scenes.Events.SHUTDOWN` and `DESTROY`. Use `const` objects instead of `enum` (`erasableSyntaxOnly`).
 - **Big binaries** (wasm, audio): they are runtime-cached by the service worker, not precached. Add new file types to `runtimeCaching` in `vite.config.ts`.
@@ -76,7 +77,7 @@ npm install <package>@latest # update; then npm run build, fix issues, never dow
 - `src/phaser/` - shared code of the Phaser games: `phaser-app.tsx` (runs a game below the header), `i18n.ts`, player, enemies, managers, `utils/`
 - `src/components/ui/` - shadcn components (add new ones with `npx shadcn@latest add <name>`)
 - `src/components/` - shared components: `app-header`, `game-overlay` (start/win/game-over card + `TiltControlHints`), `site-header`, `site-footer` (GitHub and email links), `theme-provider`, `theme-toggle`, `github-icon`
-- `src/lib/` - `storage.ts` (namespaced localStorage keys), `i18n.ts` (browser language de/en, `createTranslator`), `app-meta.ts`, `utils.ts` (`cn`)
+- `src/lib/` - `storage.ts` (namespaced localStorage keys), `i18n.ts` (browser language de/en, `createTranslator`), `app-meta.ts`, `last-page.ts` (reopens the last page), `utils.ts` (`cn`)
 - `src/hooks/` - `use-document-meta.ts` (per-page title/description), `use-theme-color-meta.ts`
 - `src/styles.css` - the one Tailwind theme (shadcn tokens, `success` and `series-1..5` colours, `app-surface`/`game-surface`, safe-area utilities, animations `pop`, `celebrate`, `shake`, `halo`)
 - `public/` - favicons, PWA icons, avatar; `public/game-assets/` (Phaser sprites, audio, levels) and `public/music-assets/` (piano samples) are runtime-cached, not precached

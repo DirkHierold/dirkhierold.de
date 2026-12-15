@@ -1,8 +1,14 @@
 import { LoaderCircle } from "lucide-react"
-import { Outlet, ScrollRestoration } from "react-router"
+import { Outlet, ScrollRestoration, type Location } from "react-router"
 
 import { useThemeColorMeta } from "@/hooks/use-theme-color-meta"
 import { t } from "@/lib/messages"
+
+/**
+ * The home page keeps one scroll position however it is reached, so the back arrow of an app
+ * (a normal link) returns to the app's tile. Every other page starts at the top.
+ */
+const scrollKey = ({ pathname, key }: Location) => (pathname === "/" ? pathname : key)
 
 /** Top-level route: site-wide effects that apply to the site pages and every app. */
 export function Root() {
@@ -10,7 +16,7 @@ export function Root() {
   return (
     <>
       <Outlet />
-      <ScrollRestoration />
+      <ScrollRestoration getKey={scrollKey} />
     </>
   )
 }

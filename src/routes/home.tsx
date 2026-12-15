@@ -11,13 +11,11 @@ export function Home() {
   return (
     <>
       <section className="flex flex-col items-center gap-6 py-8 text-center sm:flex-row sm:items-start sm:text-left">
-        <Link to="/about" className="shrink-0">
-          <img
-            src="/dirk-avatar.jpg"
-            alt="Dirk Hierold"
-            className="size-32 rounded-full object-cover transition-transform hover:scale-105 sm:size-40"
-          />
-        </Link>
+        <img
+          src="/dirk-avatar.jpg"
+          alt="Dirk Hierold"
+          className="size-32 shrink-0 rounded-full object-cover sm:size-40"
+        />
         <div className="flex flex-col gap-3">
           <h1 className="text-3xl font-semibold">{t("heroTitle")}</h1>
           <p className="text-muted-foreground">{t("heroText")}</p>
@@ -49,14 +47,18 @@ export function Home() {
 }
 
 function AppTile({ app }: { app: AppEntry }) {
-  const { slug, title, description, icon: Icon } = app
+  const { slug, title, description, icon: Icon, thumbnail } = app
   return (
     <Link to={`/${slug}`} className="block rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
       <Card className="h-full transition-colors hover:bg-muted/50">
         <CardHeader>
-          <div className="mb-2 flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
-            <Icon className="size-5" aria-hidden="true" />
-          </div>
+          {thumbnail ? (
+            <img src={thumbnail} alt="" className="mb-2 size-10 rounded-lg object-cover" />
+          ) : (
+            <div className="mb-2 flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
+              <Icon className="size-5" aria-hidden="true" />
+            </div>
+          )}
           <CardTitle className="text-lg font-semibold">{title}</CardTitle>
           <CardDescription>{description}</CardDescription>
         </CardHeader>

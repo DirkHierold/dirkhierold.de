@@ -2,7 +2,7 @@ import { Outlet } from "react-router"
 
 import { SiteHeader } from "@/components/site-header"
 
-/** Layout for the site pages (home, about); apps render full-screen without it. */
+/** Layout for the site pages (home, not found); apps render full-screen without it. */
 export function SiteLayout() {
   return (
     <div className="flex min-h-dvh flex-col">

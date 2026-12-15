@@ -1,7 +1,6 @@
 import { createBrowserRouter } from "react-router"
 
 import { apps } from "@/apps"
-import { About } from "@/routes/about"
 import { Home } from "@/routes/home"
 import { NotFound } from "@/routes/not-found"
 import { AppLoading, Root } from "@/routes/root"
@@ -16,7 +15,6 @@ export const router = createBrowserRouter([
         Component: SiteLayout,
         children: [
           { index: true, Component: Home },
-          { path: "about", Component: About },
           { path: "*", Component: NotFound },
         ],
       },

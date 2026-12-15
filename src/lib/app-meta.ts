@@ -5,6 +5,8 @@ export type AppMeta = {
   title: string
   description: string
   icon: LucideIcon
+  /** Image shown on the tile instead of the icon, e.g. a screenshot of a game. */
+  thumbnail?: string
   /** Position on the home page, ascending. */
   order: number
 }

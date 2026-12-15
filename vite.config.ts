@@ -9,9 +9,6 @@ import { defineConfig } from "vitest/config"
 
 const SRC = resolve(import.meta.dirname, "src")
 
-/** Site pages besides the home page; keep in sync with src/router.tsx. */
-const SITE_ROUTES = ["about"]
-
 /** Every folder in src/apps/ with an index.tsx is an app served at /<slug> (see src/apps/index.ts). */
 function appSlugs(): string[] {
   const appsDir = resolve(SRC, "apps")
@@ -21,7 +18,7 @@ function appSlugs(): string[] {
 }
 
 /**
- * GitHub Pages only serves files that exist. Emit a copy of index.html for every route
+ * GitHub Pages only serves files that exist. Emit a copy of index.html for every app
  * so deep links like /marbly answer with 200, plus 404.html so unknown paths still
  * boot the app and show its own 404 page.
  */
@@ -33,7 +30,7 @@ function routeShells(): Plugin {
     generateBundle(_options, bundle) {
       const index = bundle["index.html"]
       if (!index || index.type !== "asset") return
-      for (const route of [...SITE_ROUTES, ...appSlugs()]) {
+      for (const route of appSlugs()) {
         this.emitFile({ type: "asset", fileName: `${route}/index.html`, source: index.source })
       }
       this.emitFile({ type: "asset", fileName: "404.html", source: index.source })
@@ -52,8 +49,9 @@ export default defineConfig(({ command }) => ({
       manifest: {
         name: "Dirk Hierold",
         short_name: "Dirk Hierold",
-        description: "Apps und Spiele von Dirk Hierold",
-        lang: "de",
+        // Static files cannot follow the browser language: they use English, the site's fallback.
+        description: "Apps and games by Dirk Hierold",
+        lang: "en",
         theme_color: "#ffffff",
         background_color: "#ffffff",
         display: "standalone",

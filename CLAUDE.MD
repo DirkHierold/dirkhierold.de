@@ -7,11 +7,10 @@ Dirk Hierold's website and all his apps and games in ONE repo: a single Vite + R
 
 1. **ALWAYS USE LATEST DEPENDENCIES** - **NEVER DOWNGRADE DEPENDENCIES**. Always use the latest stable versions and proper tooling to check versions. Never guess or assume versions.
 
-2. **USE GSED INSTEAD OF SED** - **ALWAYS USE `gsed` INSTEAD OF `sed`** for better compatibility across platforms. `gsed` provides GNU sed features that are more consistent across Linux and macOS.
+2. **macOS commands only** - Development happens on a Mac (zsh). Every command in the docs must work with the tools macOS ships (BSD, not GNU): edit in place with `sed -i '' 's/old/new/' <file>` or `perl -pi -e 's/old/new/' <file>`, open pages with `open <url>`.
 
-3. **Development Server Limitation** - **DO NOT run `npm run dev`** in agent mode - this creates endless loops and stops the agent from working properly. Use `npm run build` to verify changes instead.
+3. **ALWAYS test locally in the browser** - After every change to the site, build it, start `npm run preview` as a background task, check the change in a real browser (phone and desktop width, no console errors), then stop the server again. Do this before reporting a change as done and before every commit. Never start a server in the foreground: it does not exit.
 
-4. **Pull Request Workflow** - Before merging pull requests, show the actual state of the website locally and open it in the browser. Always demonstrate changes before merging.
 </critical_notes>
 
 <paved_path>
@@ -26,7 +25,7 @@ Dirk Hierold's website and all his apps and games in ONE repo: a single Vite + R
 
 ### Adding an App (convention, no registration needed)
 1. Create `src/apps/<slug>/index.tsx` with a **default export** component (the whole app).
-2. Create `src/apps/<slug>/meta.ts` exporting `meta: AppMeta` (title, description, lucide icon, order).
+2. Create `src/apps/<slug>/meta.ts` exporting `meta: AppMeta` (title, description, lucide icon, order, optional `thumbnail` image instead of the icon).
 3. Done: `src/apps/index.ts` picks it up via `import.meta.glob`, the router serves it at `/<slug>/*`,
    the home page shows a tile, and `vite.config.ts` emits `dist/<slug>/index.html` for GitHub Pages.
 
@@ -36,7 +35,7 @@ Dirk Hierold's website and all his apps and games in ONE repo: a single Vite + R
 - **Game logic** stays framework-free in plain TS classes (`new Game(...)`, `dispose()`) that report state through callbacks; the React component owns all UI.
 - **Theme**: use `useTheme()` from `@/components/theme-provider`; never add a second ThemeProvider.
 - **Full-screen apps**: put `game-surface` (games: no touch gestures at all) or `app-surface` (other apps: no page scroll, pinch zoom kept) on the app's root element. NEVER style `html`/`body`/`#root` globally.
-- **Language**: the whole site speaks the browser language (German for `de*`, English otherwise), detected once in `src/lib/i18n.ts`; `main.tsx` sets `<html lang>`. NEVER hard-code UI text: shared components and site pages use `t` from `@/lib/messages`, each app has `lib/i18n.ts` with `createTranslator({ de, en })` (both languages, same keys, `{name}` placeholders). Brand names (app titles) stay untranslated. Dates go through `locale` / `Intl`.
+- **Language**: the whole site speaks the browser language (German for `de*`, English otherwise), detected once in `src/lib/i18n.ts`; `main.tsx` sets `<html lang>`. NEVER hard-code UI text: shared components and site pages use `t` from `@/lib/messages`, each app has `lib/i18n.ts` with `createTranslator({ de, en })` (both languages, same keys, `{name}` placeholders). This is the ONE translation framework: no own dictionaries or translate functions, no texts in `meta.ts`, game scenes or domain code. `src/lib/i18n.test.ts` checks every app automatically (same keys and placeholders, no untranslated German). Static files (`index.html`, PWA manifest) use English, the fallback. Brand names (app titles) stay untranslated. Note names in Music follow the language through `displayNote` (German H, B, Fis, Es); stored ids stay international. Dates go through `locale` / `Intl`.
 - **Tab title**: call `useDocumentMeta({ title })` from `@/hooks/use-document-meta` in the app component; it restores the site's title on unmount.
 - **Imports inside an app**: use `@/apps/<slug>/...` for the app's own modules and `@/components/...`, `@/lib/...` for shared ones. App-only CSS (no Tailwind) goes into the app folder and is imported by its `index.tsx`.
 - **Plain JS domain code** is allowed (`allowJs`), e.g. Mathly's `engine/`.
@@ -46,14 +45,15 @@ Dirk Hierold's website and all his apps and games in ONE repo: a single Vite + R
   (`renderer.dispose()` + `renderer.forceContextLoss()`) / `Phaser.Game.destroy(true)` in the effect cleanup.
 - **localStorage**: all apps share one origin; always build keys with `storageKey("<slug>", "<key>")` from `@/lib/storage`.
 - **Nested routes** inside an app: render `<Routes>` with relative paths in the app's `index.tsx` (the app is mounted at `/<slug>/*`) and keep absolute links in one `lib/paths.ts` (see `src/apps/chess`). Redirect with `<Navigate>`, never call `navigate()` during render.
-- **Phaser games** live in `src/apps/games/<id>/` and are listed in `src/apps/games/games.ts` (served at `/games/<id>`). Each `main.ts` exports `createGame(parent)` instead of starting a game on import; `GamePlayer` calls it and `game.destroy(true)` on unmount. Always `import Phaser from 'phaser'` (there is no global), load assets from `/game-assets/...`, and remove `window`/`document` listeners on `Phaser.Scenes.Events.SHUTDOWN` and `DESTROY`. Use `const` objects instead of `enum` (`erasableSyntaxOnly`).
+- **Phaser games** are normal apps (`src/apps/<slug>/`, one tile each); their `index.tsx` renders `PhaserApp` from `@/phaser/phaser-app`. Shared game code and texts live in `src/phaser/`. Each `main.ts` exports `createGame(parent)` instead of starting a game on import; `PhaserApp` calls it and `game.destroy(true)` on unmount. Always `import Phaser from 'phaser'` (there is no global), load assets from `/game-assets/...`, and remove `window`/`document` listeners on `Phaser.Scenes.Events.SHUTDOWN` and `DESTROY`. Use `const` objects instead of `enum` (`erasableSyntaxOnly`).
 - **Big binaries** (wasm, audio): they are runtime-cached by the service worker, not precached. Add new file types to `runtimeCaching` in `vite.config.ts`.
 
 ### Build Verification Process
 ```bash
 npm test           # vitest run: all src/**/*.test.{js,ts,tsx} (also runs in CI before the build)
 npm run build      # tsc + vite build: the check to run after every change
-npm run preview    # only when specifically requested
+npm run preview    # serves dist/ at https://localhost:4173: run in the background, stop it after the check
+open https://localhost:4173   # or drive a headless browser
 ```
 
 ### Dependency Management Workflow
@@ -70,13 +70,14 @@ npm install <package>@latest # update; then npm run build, fix issues, never dow
 - `vite.config.ts` - the single Vite config: PWA, route shells for GitHub Pages, `@` alias, dev HTTPS (mkcert)
 - `src/main.tsx` - entry: ThemeProvider + RouterProvider
 - `src/router.tsx` - all routes: site pages + one lazy route per app
-- `src/routes/` - site pages (`home.tsx` with one tile per app, `about.tsx`, `not-found.tsx`) and layouts (`root.tsx`, `site-layout.tsx`)
+- `src/routes/` - site pages (`home.tsx` with one tile per app, `not-found.tsx`) and layouts (`root.tsx` with scroll restoration: the home page always reopens where it was left, `site-layout.tsx`)
 - `src/apps/index.ts` - app registry by convention (globs `src/apps/*/index.tsx` and `meta.ts`)
-- `src/apps/<slug>/` - one folder per app (currently: `marbly`, `balancly`, `mathly`, `chess`, `games`, `music`); larger apps keep their own `components/`, `hooks/`, `lib/` inside it and may have a spec (e.g. `src/apps/mathly/spec.md`)
+- `src/apps/<slug>/` - one folder per app (currently: `marbly`, `balancly`, `mathly`, `chess`, `music` and the Phaser games `prototype`, `rescue`, `evade`, `dash`, `left-or-right`); larger apps keep their own `components/`, `hooks/`, `lib/` inside it and may have a spec (e.g. `src/apps/mathly/spec.md`)
+- `src/phaser/` - shared code of the Phaser games: `phaser-app.tsx` (runs a game below the header), `i18n.ts`, player, enemies, managers, `utils/`
 - `src/components/ui/` - shadcn components (add new ones with `npx shadcn@latest add <name>`)
 - `src/components/` - shared components: `app-header`, `game-overlay` (start/win/game-over card + `TiltControlHints`), `site-header`, `theme-provider`, `theme-toggle`, `github-icon`
 - `src/lib/` - `storage.ts` (namespaced localStorage keys), `i18n.ts` (browser language de/en, `createTranslator`), `app-meta.ts`, `utils.ts` (`cn`)
-- `src/hooks/` - `use-document-meta.ts` (per-page title/description/lang), `use-theme-color-meta.ts`
+- `src/hooks/` - `use-document-meta.ts` (per-page title/description), `use-theme-color-meta.ts`
 - `src/styles.css` - the one Tailwind theme (shadcn tokens, `success` and `series-1..5` colours, `app-surface`/`game-surface`, safe-area utilities, animations `pop`, `celebrate`, `shake`, `halo`)
 - `public/` - favicons, PWA icons, avatar; `public/game-assets/` (Phaser sprites, audio, levels) and `public/music-assets/` (piano samples) are runtime-cached, not precached
 </file_map>

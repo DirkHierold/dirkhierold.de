@@ -10,12 +10,18 @@ My website and all my apps and games in one repo: a single Vite + React app, ins
 | Balancly | `/balancly` |
 | Mathly | `/mathly` |
 | Chess Opening Trainer | `/chess` |
-| Games (Prototype, Rescue, Evade, Dash, Left or Right) | `/games` |
+| Prototype | `/prototype` |
+| Rescue | `/rescue` |
+| Evade | `/evade` |
+| Dash | `/dash` |
+| Left or Right | `/left-or-right` |
 | Music | `/music` |
 
 Every folder in `src/apps/` is an app served at `/<folder>`. See `CLAUDE.MD` for the conventions.
 
 ## Commands
+
+For macOS (Terminal, zsh).
 
 | Command | Action |
 |---|---|
@@ -23,7 +29,7 @@ Every folder in `src/apps/` is an app served at `/<folder>`. See `CLAUDE.MD` for
 | `npm run dev` | Dev server (HTTPS via mkcert, reachable in the local network) |
 | `npm test` | Run all tests with Vitest |
 | `npm run build` | Typecheck and build to `./dist/` |
-| `npm run preview` | Preview the build locally |
+| `npm run preview` | Preview the build locally, then `open https://localhost:4173` |
 
 ## Deployment
 

@@ -11,7 +11,8 @@ import {
 } from "lucide-react"
 
 import { BADGE_GROUPS, BADGES } from "@/apps/mathly/engine/badges.js"
-import { locale, t, type MessageKey } from "@/apps/mathly/lib/i18n"
+import { t, type MessageKey } from "@/apps/mathly/lib/i18n"
+import { locale } from "@/lib/i18n"
 import { topicColor, topicName } from "@/apps/mathly/lib/series"
 
 export type Badge = (typeof BADGES)[number]

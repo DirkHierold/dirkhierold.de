@@ -2,7 +2,7 @@ import { addDays } from './dates.js';
 import { TASK_TYPES } from './math-engine.js';
 import { overallLevel } from './skills.js';
 
-const TYPE_KEYS = Object.keys(TASK_TYPES);
+const TYPE_KEYS = TASK_TYPES;
 
 const sum = (list, value) => list.reduce((total, item) => total + value(item), 0);
 const skillList = state => Object.values(state.skills);

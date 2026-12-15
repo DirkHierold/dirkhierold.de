@@ -34,7 +34,7 @@ function Shell({
 }
 
 export default function MathlyApp() {
-  useDocumentMeta({ title: t("appTitle"), description: t("appDescription") })
+  useDocumentMeta({ title: t("appTitle"), description: t("description") })
   const [view, setView] = useState<View>("home")
   const feed = useMathFeed()
 

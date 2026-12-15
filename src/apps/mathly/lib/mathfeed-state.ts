@@ -12,7 +12,7 @@ import {
 import { storageKey } from "@/lib/storage"
 
 export const STORAGE_KEY = storageKey("mathly", "state-v6")
-export const TYPE_KEYS = Object.keys(TASK_TYPES)
+export const TYPE_KEYS = TASK_TYPES
 
 export type Session = ReturnType<typeof createSession>
 export type MathFeedState = ReturnType<typeof createState>

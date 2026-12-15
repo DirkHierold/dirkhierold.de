@@ -6,7 +6,7 @@ import { TASK_TYPES } from '../math-engine.js';
 import { completeDay, createRewards, normalizeRewards } from '../rewards.js';
 import { normalizeSkills } from '../skills.js';
 
-const TYPES = Object.keys(TASK_TYPES);
+const TYPES = TASK_TYPES;
 const TODAY = '2026-11-25';
 
 const makeState = () => ({

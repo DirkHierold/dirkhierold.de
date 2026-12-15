@@ -52,27 +52,6 @@ test('the app fills the viewport and cannot scroll or rubber-band', async () => 
     assert.match(nav, /aria-current/);
 });
 
-test('UI texts live only in i18n.ts and every message exists in German and English', async () => {
-    const { dictionaries, detectLanguage, translate } = await import('../../lib/i18n.ts');
-    assert.deepEqual(Object.keys(dictionaries.de).sort(), Object.keys(dictionaries.en).sort());
-    for (const lang of ['de', 'en']) {
-        for (const [key, value] of Object.entries(dictionaries[lang])) assert.ok(value.trim(), `${lang}.${key}`);
-    }
-    assert.equal(detectLanguage(['de-AT', 'en']), 'de');
-    assert.equal(detectLanguage(['de']), 'de');
-    assert.equal(detectLanguage(['en-US', 'de']), 'en');
-    assert.equal(detectLanguage(['fr']), 'en');
-    assert.equal(detectLanguage([]), 'en');
-
-    const files = ['index.tsx', 'components/feed-view.tsx', 'components/mathly-header.tsx', 'components/badges-view.tsx', 'components/bottom-nav.tsx',
-        'components/task-types.tsx', 'hooks/use-mathfeed.ts', 'hooks/use-math-fit.ts', 'lib/mathfeed-state.ts'];
-    for (const file of files) {
-        const source = await read(file);
-        assert.doesNotMatch(source, /["'`][^"'`\n]*[äöüÄÖÜß][^"'`\n]*["'`]/, `${file} contains hardcoded German text`);
-        assert.doesNotMatch(source, />\s*[A-ZÄÖÜ][a-zäöü]{3,}[^<>{}]*</, `${file} contains hardcoded JSX text`);
-    }
-});
-
 test('wrong answers keep the current step visible until the Weiter button is pressed', async () => {
     const hook = await read('hooks/use-mathfeed.ts');
     assert.match(hook, /pendingTask\.current = nextTask/);

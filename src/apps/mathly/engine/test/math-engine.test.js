@@ -45,7 +45,7 @@ test('fractions are reduced and whole numbers omit /1', () => {
 });
 
 test('every generated family has four distinct tile choices and terminates', () => {
-    for (const type of Object.keys(TASK_TYPES)) {
+    for (const type of TASK_TYPES) {
         for (let iteration = 0; iteration < 80; iteration++) {
             let task = generateTask(type);
             let steps = 0;
@@ -71,7 +71,7 @@ test('every generated family has four distinct tile choices and terminates', () 
 });
 
 test('choice identity is stable and independent of randomized visual order', () => {
-    for (const type of Object.keys(TASK_TYPES)) {
+    for (const type of TASK_TYPES) {
         const task = generateTask(type);
         const first = getNextStep(task);
         const second = getNextStep(task);
@@ -139,13 +139,13 @@ test('terms stay short: a single step with at most one bracket, no bracket at ea
         assert.ok((currentLine(hard).match(/\\left\(/g) ?? []).length <= 1);
         assert.equal(hard.data.lines.length, 2);
     }
-    assert.equal(Object.hasOwn(TASK_TYPES, 'quadratic'), false);
+    assert.equal(TASK_TYPES.includes('quadratic'), false);
 });
 
 test('power and root exercises apply their laws with exact results', () => {
     const seenKinds = new Set();
-    assert.ok(Object.hasOwn(TASK_TYPES, 'powers'));
-    assert.equal(Object.hasOwn(TASK_TYPES, 'lgs'), false);
+    assert.ok(TASK_TYPES.includes('powers'));
+    assert.equal(TASK_TYPES.includes('lgs'), false);
 
     for (let iteration = 0; iteration < 500; iteration++) {
         const task = generateTask('powers');
@@ -188,7 +188,7 @@ test('power and root exercises apply their laws with exact results', () => {
 });
 
 test('every difficulty level yields complete, rendering tasks and low levels stay simple', () => {
-    for (const type of Object.keys(TASK_TYPES)) {
+    for (const type of TASK_TYPES) {
         for (let level = 1; level <= MAX_LEVEL; level++) {
             for (let run = 0; run < 25; run++) {
                 let task = generateTask(type, level);
@@ -218,7 +218,7 @@ test('every difficulty level yields complete, rendering tasks and low levels sta
 
 test('every task offers a matching explanation key for wrong answers', () => {
     const keys = new Set();
-    for (const type of Object.keys(TASK_TYPES)) {
+    for (const type of TASK_TYPES) {
         for (let level = 1; level <= MAX_LEVEL; level++) {
             for (let run = 0; run < 40; run++) {
                 let task = generateTask(type, level);

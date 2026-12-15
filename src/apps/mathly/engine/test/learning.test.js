@@ -9,7 +9,7 @@ import { isFaded, retention } from '../retention.js';
 import { completeTask, createSession, finishSession, nextSlot, recommendedTopic } from '../session.js';
 import { createSkill, isPractised, normalizeSkills, overallLevel, recordTaskResult, topicLevel } from '../skills.js';
 
-const TYPES = Object.keys(TASK_TYPES);
+const TYPES = TASK_TYPES;
 const newSkills = () => normalizeSkills({}, TYPES);
 
 test('a flawless task raises the level by one at once, any error lowers it by one', () => {

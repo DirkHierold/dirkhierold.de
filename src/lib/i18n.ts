@@ -14,13 +14,15 @@ export const locale = language === "de" ? "de-DE" : "en-US"
 type Vars = Record<string, string | number>
 
 /**
- * Builds a translate function for one app from its German and English messages.
- * English must have the same keys as German; `{name}` placeholders are filled from `vars`.
+ * Builds the translate function of one app from its German and English messages; the only way UI text is translated.
+ * Both languages must have the same keys; `{name}` placeholders are filled from `vars`.
+ * The messages stay readable as `t.messages` (checked for every app in i18n.test.ts).
  */
 export function createTranslator<Key extends string>(
   messages: { de: Record<Key, string>; en: Record<NoInfer<Key>, string> },
   lang: Language = language
 ) {
-  return (key: Key, vars: Vars = {}) =>
+  const translate = (key: Key, vars: Vars = {}) =>
     messages[lang][key].replace(/\{(\w+)\}/g, (_, name: string) => String(vars[name] ?? ""))
+  return Object.assign(translate, { messages })
 }

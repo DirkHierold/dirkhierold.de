@@ -513,15 +513,9 @@ const rules = [
     }
 ];
 
-export const TASK_TYPES = Object.freeze({
-    fractions: 'Brüche & Prozent',
-    terms: 'Klammern & Terme',
-    powers: 'Potenzen & Wurzeln',
-    linear: 'Gleichungen',
-    squares: 'Quadrate & Binome'
-});
+export const TASK_TYPES = Object.freeze(['fractions', 'terms', 'powers', 'linear', 'squares']);
 
-export const generateTask = (type = pick(Object.keys(TASK_TYPES)), level = MAX_LEVEL) => {
+export const generateTask = (type = pick(TASK_TYPES), level = MAX_LEVEL) => {
     if (type === 'linear') return generateLinearEquation(level);
     if (type === 'terms') return generateTermTask(level);
     if (type === 'fractions') return generateFractionTask(level);

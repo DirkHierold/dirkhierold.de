@@ -41,6 +41,6 @@ export const getDurationColorClass = seconds => seconds >= 600 ? 'duration-high'
 
 export const recordStepAnswer = (dailyStats, type, wasCorrect) => {
     const count = dailyStats.steps[type];
-    if (!count) throw new Error(`Unbekannter Aufgabentyp für Schrittstatistik: ${type}`);
+    if (!count) throw new Error(`Unknown task type for step statistics: ${type}`);
     count[wasCorrect ? 'correct' : 'errors']++;
 };

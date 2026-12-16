@@ -45,7 +45,7 @@ export default defineConfig(({ command }) => ({
     routeShells(),
     VitePWA({
       registerType: "autoUpdate",
-      includeAssets: ["favicon.ico", "favicon-96.png", "favicon-96-dark.png", "dirk-avatar.jpg"],
+      includeAssets: ["favicon.ico", "favicon.svg", "apple-touch-icon.png", "dirk-avatar.jpg"],
       manifest: {
         name: "Dirk Hierold",
         short_name: "Dirk Hierold",

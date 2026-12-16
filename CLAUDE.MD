@@ -80,5 +80,5 @@ npm install <package>@latest # update; then npm run build, fix issues, never dow
 - `src/lib/` - `storage.ts` (namespaced localStorage keys), `i18n.ts` (browser language de/en, `createTranslator`), `app-meta.ts`, `last-page.ts` (reopens the last page), `utils.ts` (`cn`)
 - `src/hooks/` - `use-document-meta.ts` (per-page title/description), `use-theme-color-meta.ts`
 - `src/styles.css` - the one Tailwind theme (shadcn tokens, `success` and `series-1..5` colours, `app-surface`/`game-surface`, safe-area utilities, animations `pop`, `celebrate`, `shake`, `halo`)
-- `public/` - favicons, PWA icons, avatar; `public/game-assets/` (Phaser sprites, audio, levels), `public/music-assets/` (piano samples) and `public/poke-zen-assets/` (Pokémon GIFs) are runtime-cached, not precached
+- `public/` - avatar and the one app icon for light and dark mode: `icon.svg` (full-bleed source of `icon-*.png` and `apple-touch-icon.png`) and `favicon.svg` (rounded, source of `favicon.ico`); `public/game-assets/` (Phaser sprites, audio, levels), `public/music-assets/` (piano samples) and `public/poke-zen-assets/` (Pokémon GIFs) are runtime-cached, not precached
 </file_map>

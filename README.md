@@ -15,6 +15,7 @@ My website and all my apps and games in one repo: a single Vite + React app, ins
 | Evade | `/evade` |
 | Dash | `/dash` |
 | Left or Right | `/left-or-right` |
+| PokeZen | `/poke-zen` |
 | Music | `/music` |
 
 Every folder in `src/apps/` is an app served at `/<folder>`. See `CLAUDE.MD` for the conventions.
@@ -45,3 +46,5 @@ This repository uses dual licensing:
 See the [LICENSE](LICENSE) file for full details.
 
 The piano samples in `public/music-assets/piano/` are from the [Salamander Grand Piano](https://archive.org/details/SalamanderGrandPianoV3) by Alexander Holm, licensed under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
+
+Pokémon names and the sprites in `public/poke-zen-assets/` belong to Nintendo, Game Freak and The Pokémon Company. They are not covered by the licenses above; PokeZen is an unofficial fan project.

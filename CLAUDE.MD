@@ -73,12 +73,12 @@ npm install <package>@latest # update; then npm run build, fix issues, never dow
 - `src/router.tsx` - all routes: site pages + one lazy route per app
 - `src/routes/` - site pages (`home.tsx` with one tile per app, `not-found.tsx`) and layouts (`root.tsx` with scroll restoration: the home page always reopens where it was left, `site-layout.tsx`)
 - `src/apps/index.ts` - app registry by convention (globs `src/apps/*/index.tsx` and `meta.ts`)
-- `src/apps/<slug>/` - one folder per app (currently: `marbly`, `balancly`, `mathly`, `chess`, `music` and the Phaser games `prototype`, `rescue`, `evade`, `dash`, `left-or-right`); larger apps keep their own `components/`, `hooks/`, `lib/` inside it and may have a spec (e.g. `src/apps/mathly/spec.md`)
+- `src/apps/<slug>/` - one folder per app (currently: `marbly`, `balancly`, `mathly`, `chess`, `music`, `poke-zen` and the Phaser games `prototype`, `rescue`, `evade`, `dash`, `left-or-right`); larger apps keep their own `components/`, `hooks/`, `lib/` inside it and may have a spec (e.g. `src/apps/mathly/spec.md`)
 - `src/phaser/` - shared code of the Phaser games: `phaser-app.tsx` (runs a game below the header), `i18n.ts`, player, enemies, managers, `utils/`
 - `src/components/ui/` - shadcn components (add new ones with `npx shadcn@latest add <name>`)
 - `src/components/` - shared components: `app-header`, `game-overlay` (start/win/game-over card + `TiltControlHints`), `site-header`, `site-footer` (GitHub and email links), `theme-provider`, `theme-toggle`, `github-icon`
 - `src/lib/` - `storage.ts` (namespaced localStorage keys), `i18n.ts` (browser language de/en, `createTranslator`), `app-meta.ts`, `last-page.ts` (reopens the last page), `utils.ts` (`cn`)
 - `src/hooks/` - `use-document-meta.ts` (per-page title/description), `use-theme-color-meta.ts`
 - `src/styles.css` - the one Tailwind theme (shadcn tokens, `success` and `series-1..5` colours, `app-surface`/`game-surface`, safe-area utilities, animations `pop`, `celebrate`, `shake`, `halo`)
-- `public/` - favicons, PWA icons, avatar; `public/game-assets/` (Phaser sprites, audio, levels) and `public/music-assets/` (piano samples) are runtime-cached, not precached
+- `public/` - favicons, PWA icons, avatar; `public/game-assets/` (Phaser sprites, audio, levels), `public/music-assets/` (piano samples) and `public/poke-zen-assets/` (Pokémon GIFs) are runtime-cached, not precached
 </file_map>

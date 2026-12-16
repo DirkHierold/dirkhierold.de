@@ -67,8 +67,8 @@ export default defineConfig(({ command }) => ({
         // Precache the code of all apps (installed in the background after the first visit),
         // but only the root index.html: the route shells are identical copies of it.
         globPatterns: ["index.html", "**/*.{js,css,woff2,ico,png,svg,jpg,webmanifest}"],
-        // Game and music assets (sprites, audio, levels) are loaded only when an app needs them.
-        globIgnores: ["game-assets/**", "music-assets/**"],
+        // Game, music and PokeZen assets (sprites, audio, levels) are loaded only when an app needs them.
+        globIgnores: ["game-assets/**", "music-assets/**", "poke-zen-assets/**"],
         navigateFallback: "index.html",
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         cleanupOutdatedCaches: true,
@@ -81,11 +81,11 @@ export default defineConfig(({ command }) => ({
           },
           {
             // Audio needs range requests to work from the cache (Safari).
-            urlPattern: ({ url }) => /^\/(game|music)-assets\//.test(url.pathname),
+            urlPattern: ({ url }) => /^\/(game|music|poke-zen)-assets\//.test(url.pathname),
             handler: "CacheFirst",
             options: {
               cacheName: "app-assets",
-              expiration: { maxEntries: 200 },
+              expiration: { maxEntries: 500 },
               cacheableResponse: { statuses: [0, 200] },
               rangeRequests: true,
             },

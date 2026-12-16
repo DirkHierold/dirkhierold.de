@@ -105,9 +105,8 @@ export default defineConfig(({ command }) => ({
     host: true,
   },
   build: {
-    // Apps are lazy-loaded per route, so large app chunks (Three.js, Phaser) are expected.
-    // Phaser 4 alone is about 1.5 MB minified.
-    chunkSizeWarningLimit: 1600,
+    // Apps are lazy-loaded per route, so large app chunks (Marbly with Three.js) are expected.
+    chunkSizeWarningLimit: 1000,
   },
   test: {
     // One test runner for the whole repo: *.test.{js,ts,tsx} next to the code they test.

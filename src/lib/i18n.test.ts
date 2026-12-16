@@ -5,7 +5,7 @@ import { createTranslator, detectLanguage } from "@/lib/i18n"
 type Messages = Record<"de" | "en", Record<string, string>>
 
 const translators = import.meta.glob<{ t: { messages: Messages } }>(
-  ["../apps/*/lib/i18n.ts", "../phaser/i18n.ts", "./messages.ts"],
+  ["../apps/*/lib/i18n.ts", "./messages.ts"],
   { eager: true }
 )
 const sources = import.meta.glob<string>(

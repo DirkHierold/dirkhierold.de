@@ -1,10 +1,10 @@
 import type { AppMeta } from "@/lib/app-meta"
-import { t } from "@/phaser/i18n"
+import { t } from "@/apps/prototype/lib/i18n"
 import thumbnail from "@/apps/prototype/thumbnail.png"
 
 export const meta: AppMeta = {
   title: "Prototype",
-  description: t("prototype"),
+  description: t("description"),
   thumbnail,
   order: 30,
 }

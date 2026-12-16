@@ -1,4 +1,4 @@
-import type { Vector2 } from './utils';
+import type { Vector2 } from '@/game/math';
 
 export interface BallConfig {
   x: number;

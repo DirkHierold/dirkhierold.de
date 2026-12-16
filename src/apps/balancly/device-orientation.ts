@@ -1,4 +1,4 @@
-import { applyDeadzone } from './utils';
+import { applyDeadzone } from '@/game/math';
 
 /** iOS 13+ exposes a permission request on DeviceOrientationEvent that is not in the DOM typings. */
 type DeviceOrientationEventWithPermission = typeof DeviceOrientationEvent & {

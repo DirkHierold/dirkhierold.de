@@ -2,7 +2,8 @@ import { DeviceOrientationController } from './device-orientation';
 import { Enemy } from './enemy';
 import { Player } from './player';
 import { Target } from './target';
-import { circleCollision, randomInt } from './utils';
+import { circleCollision, randomInt } from '@/game/math';
+import { GameLoop } from '@/game/loop';
 import { storageKey } from '@/lib/storage';
 
 export type Scores = { score: number; highscore: number; alltime: number };
@@ -42,13 +43,14 @@ export class Game {
   private orientation = new DeviceOrientationController(5);
   private pressedKeys = new Set<string>();
   private resizeObserver: ResizeObserver;
-  private running = false;
   private gameOver = false;
   private score = 0;
   private highscore: number;
   private alltime: number;
-  private lastTime = 0;
-  private frameId = 0;
+  private loop = new GameLoop((deltaTime) => {
+    this.update(deltaTime);
+    this.draw();
+  });
   private wakeLock: WakeLockSentinel | null = null;
 
   constructor(canvas: HTMLCanvasElement, container: HTMLElement, events: GameEvents) {
@@ -81,9 +83,7 @@ export class Game {
     // Orientation permission first: iOS allows only one permission dialog per tap.
     await this.orientation.requestPermission();
     void this.requestWakeLock();
-    this.running = true;
-    this.lastTime = 0;
-    this.frameId = requestAnimationFrame(this.gameLoop);
+    this.loop.start();
   }
 
   restart(): void {
@@ -96,8 +96,7 @@ export class Game {
   }
 
   dispose(): void {
-    this.running = false;
-    cancelAnimationFrame(this.frameId);
+    this.loop.stop();
     this.resizeObserver.disconnect();
     this.orientation.stop();
     window.removeEventListener('keydown', this.onKeyDown);
@@ -224,15 +223,4 @@ export class Game {
     for (const enemy of this.enemies) enemy.draw(this.ctx);
     this.player.draw(this.ctx);
   }
-
-  private gameLoop = (time: number): void => {
-    if (!this.running) return;
-    if (this.lastTime === 0) this.lastTime = time;
-    const deltaTime = Math.min((time - this.lastTime) / 1000, 0.1);
-    this.lastTime = time;
-
-    this.update(deltaTime);
-    this.draw();
-    this.frameId = requestAnimationFrame(this.gameLoop);
-  };
 }

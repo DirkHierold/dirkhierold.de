@@ -1,5 +1,5 @@
 import { Ball } from './ball';
-import { randomRange } from './utils';
+import { randomRange } from '@/game/math';
 
 export class Enemy extends Ball {
   constructor(x: number, y: number, radius: number = 18) {

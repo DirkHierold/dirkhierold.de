@@ -3,7 +3,6 @@ import { resolve } from "node:path"
 import tailwindcss from "@tailwindcss/vite"
 import react from "@vitejs/plugin-react"
 import type { Plugin } from "vite"
-import mkcert from "vite-plugin-mkcert"
 import { VitePWA } from "vite-plugin-pwa"
 import { defineConfig } from "vitest/config"
 
@@ -38,7 +37,7 @@ function routeShells(): Plugin {
   }
 }
 
-export default defineConfig(({ command }) => ({
+export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
@@ -93,17 +92,11 @@ export default defineConfig(({ command }) => ({
         ],
       },
     }),
-    // HTTPS for the dev server only: the gyroscope (Marbly) needs a secure context on the iPhone.
-    // Not in tests, so CI never has to download mkcert (GitHub API rate limit).
-    command === "serve" && !process.env.VITEST && mkcert(),
   ],
   resolve: {
     alias: {
       "@": SRC,
     },
-  },
-  server: {
-    host: true,
   },
   build: {
     // Apps are lazy-loaded per route, so large app chunks (Marbly with Three.js) are expected.
@@ -115,4 +108,4 @@ export default defineConfig(({ command }) => ({
     environment: "happy-dom",
     setupFiles: ["src/test/setup.ts"],
   },
-}))
+})

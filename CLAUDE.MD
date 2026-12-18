@@ -68,7 +68,7 @@ npm install <package>@latest # update; then npm run build, fix issues, never dow
 <file_map>
 ## FILE MAP
 - `index.html` - the single HTML entry (meta tags, favicons)
-- `vite.config.ts` - the single Vite config: PWA, route shells for GitHub Pages, `@` alias, dev HTTPS (mkcert)
+- `vite.config.ts` - the single Vite config: PWA, route shells for GitHub Pages, `@` alias
 - `src/main.tsx` - entry: ThemeProvider + RouterProvider
 - `src/router.tsx` - all routes: site pages + one lazy route per app
 - `src/routes/` - site pages (`home.tsx` with one tile per app, `not-found.tsx`) and layouts (`root.tsx` with scroll restoration: the home page always reopens where it was left, `site-layout.tsx`)

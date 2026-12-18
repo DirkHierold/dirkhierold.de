@@ -27,10 +27,10 @@ For macOS (Terminal, zsh).
 | Command | Action |
 |---|---|
 | `npm install` | Install dependencies |
-| `npm run dev` | Dev server (HTTPS via mkcert, reachable in the local network) |
+| `npm run dev` | Dev server, then `open http://localhost:5173` |
 | `npm test` | Run all tests with Vitest |
 | `npm run build` | Typecheck and build to `./dist/` |
-| `npm run preview` | Preview the build locally, then `open https://localhost:4173` |
+| `npm run preview` | Preview the build locally, then `open http://localhost:4173` |
 
 ## Deployment
 

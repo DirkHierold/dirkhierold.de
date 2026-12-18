@@ -267,3 +267,31 @@
     animation: none;
   }
 }
+
+/* Navigation progress: a segment sweeping across a thin bar while a page loads.
+   The bar fades in after a short delay so fast page changes do not flash it. */
+@keyframes progress {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+
+@keyframes progress-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.animate-progress-in {
+  animation: progress-in 0.2s ease-out 0.15s both;
+}
+
+.animate-progress {
+  animation: progress 1.1s ease-in-out infinite;
+}

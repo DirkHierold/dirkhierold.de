@@ -1,7 +1,10 @@
-import { Link } from "react-router"
+import { LoaderCircle } from "lucide-react"
+import { NavLink } from "react-router"
 
 import { apps, type AppEntry } from "@/apps"
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { t } from "@/lib/messages"
+import { cn } from "@/lib/utils"
 
 export function Home() {
   return (
@@ -21,16 +24,31 @@ export function Home() {
   )
 }
 
+/** A tile per app. While the app's code loads after a tap, the tile shows a spinner. */
 function AppTile({ app: { slug, title, description, thumbnail } }: { app: AppEntry }) {
   return (
-    <Link to={`/${slug}`} className="block rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
-      <Card className="h-full transition-colors hover:bg-muted/50">
-        <CardHeader>
-          <img src={thumbnail} alt="" className="mb-2 size-16 rounded-lg ring-1 ring-foreground/10" />
-          <CardTitle className="text-lg font-semibold">{title}</CardTitle>
-          <CardDescription>{description}</CardDescription>
-        </CardHeader>
-      </Card>
-    </Link>
+    <NavLink to={`/${slug}`} className="block rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+      {({ isPending }) => (
+        <Card
+          aria-busy={isPending}
+          className={cn(
+            "relative h-full transition-[background-color,scale] hover:bg-muted/50 active:scale-[0.98]",
+            isPending && "scale-[0.98] bg-muted/50",
+          )}
+        >
+          {isPending && (
+            <LoaderCircle
+              className="absolute top-4 right-4 size-5 animate-spin text-muted-foreground"
+              aria-label={t("loading")}
+            />
+          )}
+          <CardHeader>
+            <img src={thumbnail} alt="" className="mb-2 size-16 rounded-lg ring-1 ring-foreground/10" />
+            <CardTitle className="text-lg font-semibold">{title}</CardTitle>
+            <CardDescription>{description}</CardDescription>
+          </CardHeader>
+        </Card>
+      )}
+    </NavLink>
   )
 }

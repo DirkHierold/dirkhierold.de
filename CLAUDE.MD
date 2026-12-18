@@ -72,7 +72,7 @@ npm install <package>@latest # update; then npm run build, fix issues, never dow
 - `vite.config.ts` - the single Vite config: PWA, route shells for GitHub Pages, `@` alias
 - `src/main.tsx` - entry: ThemeProvider + RouterProvider
 - `src/router.tsx` - all routes: site pages + one lazy route per app
-- `src/routes/` - site pages (`home.tsx` with one tile per app, `not-found.tsx`) and layouts (`root.tsx` with scroll restoration: the home page always reopens where it was left, `site-layout.tsx`)
+- `src/routes/` - site pages (`home.tsx` with one tile per app, `not-found.tsx`) and layouts (`root.tsx` with scroll restoration: the home page always reopens where it was left, and `NavigationProgress`, a thin bar at the top while a lazy app loads; home tiles show a spinner via `NavLink` `isPending`, `site-layout.tsx`)
 - `src/apps/index.ts` - app registry by convention (globs `src/apps/*/index.tsx` and `meta.ts`)
 - `src/apps/<slug>/` - one folder per app (currently: `marbly`, `balancly`, `mathly`, `chess`, `music`, `poke-zen`, `prototype`, `rescue`, `evade`, `dash`, `left-or-right`); larger apps keep their own `components/`, `hooks/`, `lib/` inside it and may have a spec (e.g. `src/apps/mathly/spec.md`)
 - `src/game/` - shared base of the canvas games: `game-view.tsx` (`GameView`, `useGame`, `GameStats`, `GameStat`, `MusicButton`), `field.ts`, `palette.ts` (the one game palette for light and dark, `onThemeChange`), `loop.ts`, `math.ts`, `shapes.ts` (player, target, enemy, block, spike), `particles.ts`, `drag-control.ts`, `sound.ts`, `tilt.ts` (`TiltReference`: device tilt relative to the position at game start, used by Balancly and Marbly)
@@ -80,6 +80,6 @@ npm install <package>@latest # update; then npm run build, fix issues, never dow
 - `src/components/` - shared components: `app-header`, `game-overlay` (start/win/game-over card + `TiltControlHints`), `site-header`, `site-footer` (GitHub and email links), `theme-provider`, `theme-toggle`, `github-icon`
 - `src/lib/` - `storage.ts` (namespaced localStorage keys), `i18n.ts` (browser language de/en, `createTranslator`), `app-meta.ts`, `last-page.ts` (reopens the last page), `utils.ts` (`cn`)
 - `src/hooks/` - `use-document-meta.ts` (per-page title/description), `use-theme-color-meta.ts`
-- `src/styles.css` - the one Tailwind theme (shadcn tokens, `success` and `series-1..5` colours, `app-surface`/`game-surface`, safe-area utilities, animations `pop`, `celebrate`, `shake`, `halo`)
+- `src/styles.css` - the one Tailwind theme (shadcn tokens, `success` and `series-1..5` colours, `app-surface`/`game-surface`, safe-area utilities, animations `pop`, `celebrate`, `shake`, `halo`, `progress`)
 - `public/` - avatar and the one app icon for light and dark mode: `icon.svg` (full-bleed source of `icon-*.png` and `apple-touch-icon.png`) and `favicon.svg` (rounded, source of `favicon.ico`); `public/game-assets/` (sprites and audio of the games), `public/music-assets/` (piano samples) and `public/poke-zen-assets/` (Pokémon GIFs) are runtime-cached, not precached
 </file_map>

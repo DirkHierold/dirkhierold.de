@@ -1,5 +1,5 @@
 import { LoaderCircle } from "lucide-react"
-import { Outlet, ScrollRestoration, type Location } from "react-router"
+import { Outlet, ScrollRestoration, useNavigation, type Location } from "react-router"
 
 import { useThemeColorMeta } from "@/hooks/use-theme-color-meta"
 import { t } from "@/lib/messages"
@@ -15,9 +15,28 @@ export function Root() {
   useThemeColorMeta()
   return (
     <>
+      <NavigationProgress />
       <Outlet />
       <ScrollRestoration getKey={scrollKey} />
     </>
+  )
+}
+
+/**
+ * A thin bar at the top while a page is loading, e.g. the code of a lazily loaded app after a tap
+ * on its tile. Without it the old page would stand still until the new one is ready.
+ */
+function NavigationProgress() {
+  const { state } = useNavigation()
+  if (state !== "loading") return null
+  return (
+    <div
+      role="progressbar"
+      aria-label={t("loading")}
+      className="animate-progress-in fixed inset-x-0 top-[env(safe-area-inset-top)] z-50 h-0.5 overflow-hidden bg-primary/20"
+    >
+      <div className="animate-progress h-full w-2/5 bg-primary" />
+    </div>
   )
 }
 

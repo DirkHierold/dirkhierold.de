@@ -94,7 +94,8 @@ export default defineConfig(({ command }) => ({
       },
     }),
     // HTTPS for the dev server only: the gyroscope (Marbly) needs a secure context on the iPhone.
-    command === "serve" && mkcert(),
+    // Not in tests, so CI never has to download mkcert (GitHub API rate limit).
+    command === "serve" && !process.env.VITEST && mkcert(),
   ],
   resolve: {
     alias: {

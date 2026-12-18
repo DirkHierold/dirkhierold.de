@@ -40,7 +40,7 @@ type GameViewProps = {
 
 /**
  * A full-screen canvas game below the header, in the theme's background (colours from `@/game/palette`).
- * The field gets the same framed look as Balancly.
+ * The field lies in a thin rounded frame.
  */
 export function GameView({ title, canvasRef, back, center, end, children }: GameViewProps) {
   useDocumentMeta({ title })

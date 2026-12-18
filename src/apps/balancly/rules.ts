@@ -1,0 +1,54 @@
+import { distance, randomRange, type Body, type Rect, type Vector2 } from '@/game/math';
+import type { Level, Point } from '@/apps/balancly/levels';
+
+export const BALL_RADIUS = 0.5;
+/** How far above or below the ring the marble may be and still count as inside. */
+const RING_HEIGHT_TOLERANCE = 1.5;
+/** New targets keep this distance to the marble, new enemies a little more. */
+const TARGET_DISTANCE = 3;
+const ENEMY_DISTANCE = 4;
+const ENEMY_SPEED = { min: 1, max: 2.5 };
+
+/** A ball rolling on the floor plane: x → world x, y → world z. */
+export type Roller = Body & { vx: number; vy: number };
+
+export type Verdict = 'none' | 'reached' | 'lost';
+
+/** What happened this frame: fell off or touched an enemy (lost), or rolled into the ring (reached). */
+export function judge(level: Level, marble: Point, ring: Point, enemies: readonly Roller[]): Verdict {
+  if (marble.y < level.fallHeight) return 'lost';
+  const onFloor = { x: marble.x, y: marble.z };
+  if (enemies.some((enemy) => distance(onFloor, enemy) < BALL_RADIUS + enemy.size / 2)) return 'lost';
+  const inRing =
+    Math.abs(marble.y - ring.y) < RING_HEIGHT_TOLERANCE && distance(onFloor, { x: ring.x, y: ring.z }) < level.targetRadius;
+  return inRing ? 'reached' : 'none';
+}
+
+/** A random spot on the field, away from `avoid` and a ball's radius off the walls. */
+export function spawnPoint(field: Rect, avoid: Vector2, minDistance: number): Vector2 {
+  const margin = BALL_RADIUS * 2;
+  let spot: Vector2 = { x: 0, y: 0 };
+  // Give up after a few tries rather than loop forever on a field too small for the distance.
+  for (let attempt = 0; attempt < 50; attempt++) {
+    spot = {
+      x: randomRange(field.x + margin, field.x + field.width - margin),
+      y: randomRange(field.y + margin, field.y + field.height - margin),
+    };
+    if (distance(spot, avoid) >= minDistance) break;
+  }
+  return spot;
+}
+
+/** The next ring position in the arena. */
+export function nextTarget(field: Rect & { floorY: number }, marble: Point): Point {
+  const spot = spawnPoint(field, { x: marble.x, y: marble.z }, TARGET_DISTANCE);
+  return { x: spot.x, y: field.floorY, z: spot.y };
+}
+
+/** A new enemy rolling in a random direction, not right next to the marble. */
+export function newEnemy(field: Rect, marble: Point): Roller {
+  const spot = spawnPoint(field, { x: marble.x, y: marble.z }, ENEMY_DISTANCE);
+  const speed = randomRange(ENEMY_SPEED.min, ENEMY_SPEED.max);
+  const angle = randomRange(0, Math.PI * 2);
+  return { ...spot, size: BALL_RADIUS * 2, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed };
+}

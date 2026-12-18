@@ -6,7 +6,6 @@ My website and all my apps and games in one repo: a single Vite + React app, ins
 
 | App | Path |
 |---|---|
-| Marbly | `/marbly` |
 | Balancly | `/balancly` |
 | Mathly | `/mathly` |
 | Chess Opening Trainer | `/chess` |

@@ -18,7 +18,7 @@ function appSlugs(): string[] {
 
 /**
  * GitHub Pages only serves files that exist. Emit a copy of index.html for every app
- * so deep links like /marbly answer with 200, plus 404.html so unknown paths still
+ * so deep links like /balancly answer with 200, plus 404.html so unknown paths still
  * boot the app and show its own 404 page.
  */
 function routeShells(): Plugin {
@@ -99,7 +99,7 @@ export default defineConfig({
     },
   },
   build: {
-    // Apps are lazy-loaded per route, so large app chunks (Marbly with Three.js) are expected.
+    // Apps are lazy-loaded per route, so large app chunks (Balancly with Three.js) are expected.
     chunkSizeWarningLimit: 1000,
   },
   test: {

@@ -6,5 +6,5 @@ export const meta: AppMeta = {
   title: "Balancly",
   description: t("description"),
   thumbnail,
-  order: 15,
+  order: 10,
 }

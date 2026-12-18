@@ -40,7 +40,7 @@ function NavigationProgress() {
   )
 }
 
-/** Shown while a lazily loaded app is fetched on the first page load (e.g. a deep link to /marbly). */
+/** Shown while a lazily loaded app is fetched on the first page load (e.g. a deep link to /balancly). */
 export function AppLoading() {
   return (
     <div className="flex h-dvh items-center justify-center">

@@ -1,14 +1,16 @@
 import { applyDeadzone } from '@/game/math';
+import { TiltReference } from '@/game/tilt';
 
 /** iOS 13+ exposes a permission request on DeviceOrientationEvent that is not in the DOM typings. */
 type DeviceOrientationEventWithPermission = typeof DeviceOrientationEvent & {
   requestPermission?: () => Promise<'granted' | 'denied'>;
 };
 
-/** Turns device tilt into an acceleration for the player ball. */
+/** Turns device tilt, relative to the position at game start, into an acceleration for the player ball. */
 export class DeviceOrientationController {
-  private gamma = 0; // left/right tilt (-90 to 90)
-  private beta = 0; // front/back tilt (-180 to 180)
+  private gamma = 0; // left/right tilt in degrees, relative to the rest position
+  private beta = 0; // front/back tilt in degrees, relative to the rest position
+  private reference = new TiltReference();
   private deadzone: number;
   private isActive = false;
   private permissionGranted = false;
@@ -50,10 +52,18 @@ export class DeviceOrientationController {
 
   private handleOrientation = (event: DeviceOrientationEvent): void => {
     if (event.gamma !== null && event.beta !== null) {
-      this.gamma = applyDeadzone(event.gamma, this.deadzone);
-      this.beta = applyDeadzone(event.beta, this.deadzone);
+      const tilt = this.reference.tilt(event.beta, event.gamma);
+      this.gamma = applyDeadzone(tilt.x, this.deadzone);
+      this.beta = applyDeadzone(tilt.y, this.deadzone);
     }
   };
+
+  /** The next reading becomes the rest position, so the game can be played sitting or lying down. */
+  recalibrate(): void {
+    this.reference.reset();
+    this.gamma = 0;
+    this.beta = 0;
+  }
 
   getAcceleration(): { x: number; y: number } {
     const maxTilt = 45; // degrees for full acceleration

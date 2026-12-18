@@ -79,11 +79,13 @@ export class Game {
   async start(): Promise<void> {
     // Orientation permission first: iOS allows only one permission dialog per tap.
     await this.orientation.requestPermission();
+    this.orientation.recalibrate();
     void this.requestWakeLock();
     this.loop.start();
   }
 
   restart(): void {
+    this.orientation.recalibrate();
     this.gameOver = false;
     this.score = 0;
     this.enemies = [];

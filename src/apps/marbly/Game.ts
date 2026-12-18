@@ -89,6 +89,7 @@ export class Game {
    */
   async start(): Promise<void> {
     await Promise.all([this.controls.requestPermission(), this.sound.unlock()]);
+    this.controls.recalibrate();
     this.marble.reset(this.level.spawnPosition);
     this.cameraController.snapTo(this.level.spawnPosition);
     this.setStatus('playing');

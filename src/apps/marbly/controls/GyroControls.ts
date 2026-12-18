@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 
+import { TiltReference } from '@/game/tilt';
+
 /** iOS 13+ exposes a static permission request on DeviceOrientationEvent. */
 type OrientationEventWithPermission = typeof DeviceOrientationEvent & {
   requestPermission?: () => Promise<PermissionState>;
@@ -10,6 +12,7 @@ const MAX_TILT_DEGREES = 45;
 
 /**
  * Tilt input from the device gyroscope, with WASD / arrow keys as fallback.
+ * The tilt is measured from the position at game start (see `recalibrate`), so sitting or lying down works.
  * Tilt x: +1 = roll right, -1 = roll left. Tilt z: +1 = roll towards the camera, -1 = roll away.
  */
 export class GyroControls {
@@ -17,6 +20,7 @@ export class GyroControls {
   private keyboardTilt = new THREE.Vector2(0, 0);
   private keys = new Set<string>();
   private gyroActive = false;
+  private reference = new TiltReference();
 
   constructor() {
     window.addEventListener('keydown', this.onKeyDown);
@@ -45,11 +49,18 @@ export class GyroControls {
   private onDeviceOrientation = (event: DeviceOrientationEvent): void => {
     if (event.beta === null || event.gamma === null) return;
     this.gyroActive = true;
-    // gamma: left/right tilt, positive when the right edge goes down → roll right.
-    this.tilt.x = THREE.MathUtils.clamp(event.gamma / MAX_TILT_DEGREES, -1, 1);
-    // beta: front/back tilt, negative when the top edge goes down → roll away from the camera.
-    this.tilt.y = THREE.MathUtils.clamp(event.beta / MAX_TILT_DEGREES, -1, 1);
+    const tilt = this.reference.tilt(event.beta, event.gamma);
+    // x positive when the right edge goes down → roll right.
+    this.tilt.x = THREE.MathUtils.clamp(tilt.x / MAX_TILT_DEGREES, -1, 1);
+    // y negative when the top edge goes down → roll away from the camera.
+    this.tilt.y = THREE.MathUtils.clamp(tilt.y / MAX_TILT_DEGREES, -1, 1);
   };
+
+  /** The next reading becomes the rest position. */
+  recalibrate(): void {
+    this.reference.reset();
+    this.tilt.set(0, 0);
+  }
 
   private onKeyDown = (event: KeyboardEvent): void => {
     this.keys.add(event.key.toLowerCase());

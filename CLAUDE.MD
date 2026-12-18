@@ -30,7 +30,7 @@ Dirk Hierold's website and all his apps and games in ONE repo: a single Vite + R
    the home page shows a tile, and `vite.config.ts` emits `dist/<slug>/index.html` for GitHub Pages.
 
 ### Rules for App Code
-- **Header**: use `AppHeader` from `@/components/app-header` (back link, title, theme toggle). No own headers. Sub-pages of an app set `back` to their parent path (or a handler that saves first); `start` replaces back link + title, e.g. with a close button.
+- **Header**: use `AppHeader` from `@/components/app-header` (back link, title, theme toggle). No own headers; game scores belong in its `center` or `end`, not on the playing field. Sub-pages of an app set `back` to their parent path (or a handler that saves first); `start` replaces back link + title, e.g. with a close button.
 - **Game screens**: start / win / game-over cards use `GameOverlay` from `@/components/game-overlay`; tilt games add `<TiltControlHints />`.
 - **Game logic** stays framework-free in plain TS classes (`new Game(...)`, `dispose()`) that report state through callbacks; the React component owns all UI.
 - **Theme**: use `useTheme()` from `@/components/theme-provider`; never add a second ThemeProvider.

@@ -9,9 +9,7 @@ export const t = createTranslator({
     overOne: 'Du hast 1 Kugel gesammelt.',
     overMany: 'Du hast {n} Kugeln gesammelt.',
     newGame: 'Neues Spiel',
-    score: 'Punkte: {n}',
     highscore: 'Rekord: {n}',
-    alltime: 'Gesamt: {n}',
   },
   en: {
     description: 'Collect the yellow balls and dodge the red ones.',
@@ -21,8 +19,6 @@ export const t = createTranslator({
     overOne: 'You collected 1 ball.',
     overMany: 'You collected {n} balls.',
     newGame: 'New game',
-    score: 'Score: {n}',
     highscore: 'Best: {n}',
-    alltime: 'Total: {n}',
   },
 });

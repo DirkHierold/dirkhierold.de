@@ -6,7 +6,7 @@ import { circleCollision, randomInt } from '@/game/math';
 import { GameLoop } from '@/game/loop';
 import { storageKey } from '@/lib/storage';
 
-export type Scores = { score: number; highscore: number; alltime: number };
+export type Scores = { score: number; highscore: number };
 
 type GameEvents = {
   onScores: (scores: Scores) => void;
@@ -21,7 +21,6 @@ const SPAWN_MARGIN = 64;
 const KEY_ACCELERATION = 800;
 
 const HIGHSCORE_KEY = storageKey('balancly', 'highscore');
-const ALLTIME_KEY = storageKey('balancly', 'alltime');
 
 const KEYS_LEFT = new Set(['ArrowLeft', 'a', 'A']);
 const KEYS_RIGHT = new Set(['ArrowRight', 'd', 'D']);
@@ -46,7 +45,6 @@ export class Game {
   private gameOver = false;
   private score = 0;
   private highscore: number;
-  private alltime: number;
   private loop = new GameLoop((deltaTime) => {
     this.update(deltaTime);
     this.draw();
@@ -62,7 +60,6 @@ export class Game {
     this.ctx = context;
 
     this.highscore = parseInt(localStorage.getItem(HIGHSCORE_KEY) ?? '0', 10);
-    this.alltime = parseInt(localStorage.getItem(ALLTIME_KEY) ?? '0', 10);
 
     this.resizeCanvas();
     this.player = new Player(this.canvas.width / 2, this.canvas.height / 2);
@@ -173,8 +170,6 @@ export class Game {
 
   private handleTargetReached(): void {
     this.score++;
-    this.alltime++;
-    localStorage.setItem(ALLTIME_KEY, String(this.alltime));
     if (this.score > this.highscore) {
       this.highscore = this.score;
       localStorage.setItem(HIGHSCORE_KEY, String(this.highscore));
@@ -185,7 +180,7 @@ export class Game {
   }
 
   private emitScores(): void {
-    this.events.onScores({ score: this.score, highscore: this.highscore, alltime: this.alltime });
+    this.events.onScores({ score: this.score, highscore: this.highscore });
   }
 
   private update(deltaTime: number): void {
@@ -219,7 +214,7 @@ export class Game {
   private draw(): void {
     // Transparent canvas: the background comes from the theme.
     this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
-    this.target.draw(this.ctx);
+    this.target.draw(this.ctx, this.score);
     for (const enemy of this.enemies) enemy.draw(this.ctx);
     this.player.draw(this.ctx);
   }

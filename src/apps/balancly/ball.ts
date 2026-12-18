@@ -85,12 +85,8 @@ export class Ball {
     ctx.fillStyle = gradient;
     ctx.beginPath();
     ctx.arc(0, 0, this.radius, 0, Math.PI * 2);
+    // No outline: a dark stroke would blend into the dark theme and make touching balls look apart.
     ctx.fill();
-
-    // Draw outline
-    ctx.strokeStyle = '#000';
-    ctx.lineWidth = 2;
-    ctx.stroke();
 
     // Draw rotation markers (dots on the ball)
     this.drawRotationMarkers(ctx);

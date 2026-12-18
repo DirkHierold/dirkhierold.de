@@ -1,11 +1,11 @@
-import { Play, RotateCcw, Skull } from "lucide-react"
+import { Play, RotateCcw, Sigma, Skull, Star, Trophy } from "lucide-react"
 import { useState } from "react"
 
 import { Game, type Scores } from "@/apps/evade/game"
 import { t } from "@/apps/evade/lib/i18n"
 import { meta } from "@/apps/evade/meta"
 import { GameOverlay, type GameScreen } from "@/components/game-overlay"
-import { GameStats, GameView, useGame } from "@/game/game-view"
+import { GameStat, GameStats, GameView, useGame } from "@/game/game-view"
 
 type Status = "ready" | "playing" | "over"
 
@@ -42,13 +42,12 @@ export default function EvadeApp() {
   return (
     <GameView
       title={meta.title}
-      background="#87CEEB"
       canvasRef={canvasRef}
-      toolbar={
+      center={
         <GameStats>
-          <span>{t("score", { n: scores.score })}</span>
-          <span>{t("highscore", { n: scores.highscore })}</span>
-          <span className="text-muted-foreground">{t("alltime", { n: scores.alltime })}</span>
+          <GameStat icon={Star} label={t("score", { n: scores.score })}>{scores.score}</GameStat>
+          <GameStat icon={Trophy} label={t("highscore", { n: scores.highscore })}>{scores.highscore}</GameStat>
+          <GameStat icon={Sigma} label={t("alltime", { n: scores.alltime })}>{scores.alltime}</GameStat>
         </GameStats>
       }
     >

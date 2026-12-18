@@ -13,7 +13,6 @@ type GameEvents = {
 }
 
 const FIELD = { width: 600, height: 800 }
-const BACKGROUND = "#87CEEB"
 const SIZE = 50
 const START_PLATFORM: Rect = { x: 200, y: 750, width: 200, height: 50 }
 const PLATFORM_X: Record<Side, number> = { left: 50, right: 400 }
@@ -182,7 +181,7 @@ export class Game {
 
   private draw(deltaTime = 0): void {
     const { ctx } = this.field
-    this.field.begin(BACKGROUND, deltaTime)
+    this.field.begin(deltaTime)
     for (const platform of this.platforms) drawBlock(ctx, platform)
     if (this.broken) {
       const { platform, time } = this.broken

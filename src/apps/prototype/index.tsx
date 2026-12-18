@@ -38,7 +38,7 @@ export default function PrototypeApp() {
   }
 
   return (
-    <GameView title={meta.title} background="#000000" canvasRef={canvasRef}>
+    <GameView title={meta.title} canvasRef={canvasRef}>
       {status !== "playing" && <GameOverlay screen={SCREENS[status]} onAction={start} />}
     </GameView>
   )

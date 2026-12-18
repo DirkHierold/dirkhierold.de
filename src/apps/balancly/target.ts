@@ -1,3 +1,4 @@
+import { gamePalette } from '@/game/palette';
 import { Ball } from './ball';
 
 export class Target extends Ball {
@@ -6,7 +7,7 @@ export class Target extends Ball {
       x,
       y,
       radius,
-      color: '#FFFF00', // Yellow (same as player)
+      color: gamePalette().target,
       velocity: { x: 0, y: 0 }
     });
   }

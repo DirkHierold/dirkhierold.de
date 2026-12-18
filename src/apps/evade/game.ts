@@ -17,7 +17,6 @@ type GameEvents = {
 type Enemy = Character & { vx: number; vy: number }
 
 const FIELD = { x: 0, y: 0, width: 600, height: 800 }
-const BACKGROUND = "#008000"
 const SIZE = 50
 const SPAWN_MARGIN = 64
 /** New enemies keep this distance to the player. */
@@ -129,7 +128,7 @@ export class Game {
     // The field reports its first size before the game is set up.
     if (!this.player) return
     const { ctx } = this.field
-    this.field.begin(BACKGROUND)
+    this.field.begin()
     drawTarget(ctx, this.target)
     for (const enemy of this.enemies) drawEnemy(ctx, enemy)
     drawPlayer(ctx, this.player)

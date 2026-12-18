@@ -1,11 +1,11 @@
-import { Play, RotateCcw, Trophy } from "lucide-react"
+import { Play, RotateCcw, Repeat, Trophy } from "lucide-react"
 import { useState } from "react"
 
 import { Game } from "@/apps/left-or-right/game"
 import { t } from "@/apps/left-or-right/lib/i18n"
 import { meta } from "@/apps/left-or-right/meta"
 import { GameOverlay, type GameScreen } from "@/components/game-overlay"
-import { GameStats, GameView, useGame } from "@/game/game-view"
+import { GameStat, GameStats, GameView, useGame } from "@/game/game-view"
 
 type Status = "ready" | "playing" | "won"
 
@@ -42,9 +42,12 @@ export default function LeftOrRightApp() {
   return (
     <GameView
       title={meta.title}
-      background="#87CEEB"
       canvasRef={canvasRef}
-      toolbar={<GameStats>{t("attempt", { n: attempt })}</GameStats>}
+      center={
+        <GameStats>
+          <GameStat icon={Repeat} label={t("attempt", { n: attempt })}>{attempt}</GameStat>
+        </GameStats>
+      }
     >
       {status !== "playing" && <GameOverlay screen={status === "ready" ? READY : won(attempt)} onAction={start} />}
     </GameView>

@@ -1,4 +1,5 @@
 import { randomRange, type Vector2 } from "@/game/math"
+import { gamePalette } from "@/game/palette"
 
 type Particle = Vector2 & { vx: number; vy: number; age: number; life: number; size: number; color: string }
 
@@ -16,15 +17,18 @@ export class Particles {
     while (this.trailTime >= TRAIL_INTERVAL) {
       this.trailTime -= TRAIL_INTERVAL
       const vx = -speed * randomRange(0.7, 1.3)
-      this.particles.push({ x, y, vx, vy: randomRange(-0.3, 0.3) * speed, age: 0, life: 0.4, size: 9, color: "#fff" })
+      const color = gamePalette().trail
+      this.particles.push({ x, y, vx, vy: randomRange(-0.3, 0.3) * speed, age: 0, life: 0.4, size: 9, color })
     }
   }
 
   explode({ x, y }: Vector2): void {
+    const { player, target, enemy } = gamePalette()
+    const colors = [player, target, enemy]
     for (let i = 0; i < 60; i++) {
       const angle = randomRange(0, Math.PI * 2)
       const speed = randomRange(30, 200)
-      const color = ["#ffffcc", "#ffd54a", "#ff8a3d"][i % 3] ?? "#fff"
+      const color = colors[i % colors.length] ?? player
       this.particles.push({
         x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, age: 0, life: 0.6, size: 16, color,
       })

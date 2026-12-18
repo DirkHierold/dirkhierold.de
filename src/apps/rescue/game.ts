@@ -5,7 +5,8 @@ import { GameLoop } from "@/game/loop"
 import {
   circleHitsRect, keepInside, moveBouncing, rectsOverlap, squareOf, type Body, type Rect, type Vector2,
 } from "@/game/math"
-import { DESIGN_SIZE, drawBlock, drawEnemy, drawPlayer, drawTarget, lookAt, type Character } from "@/game/shapes"
+import { gamePalette } from "@/game/palette"
+import { drawBlock, drawEnemy, drawPlayer, drawTarget, lookAt, type Character } from "@/game/shapes"
 import { Sound, type Voice } from "@/game/sound"
 
 export type Progress = { level: number; deaths: number }
@@ -17,8 +18,6 @@ type GameEvents = {
 
 type Enemy = Character & { vx: number; vy: number }
 
-const SKY = "#87CEEB"
-const GRASS = "#008000"
 const PLAYER_SIZE = 50
 /** Objects leave a thin gap to the edge of their cell. */
 const CELL_FILL = 0.99
@@ -191,10 +190,10 @@ export class Game {
     // The field reports its first size before the game is set up.
     if (!this.player) return
     const { ctx } = this.field
-    this.field.begin(SKY, deltaTime)
-    ctx.fillStyle = GRASS
+    this.field.begin(deltaTime)
+    ctx.fillStyle = gamePalette().surface
     ctx.fillRect(this.bounds.x, this.bounds.y, this.bounds.width, this.bounds.height)
-    for (const block of this.blocks) drawBlock(ctx, block, block.width / DESIGN_SIZE)
+    for (const block of this.blocks) drawBlock(ctx, block)
     for (const target of this.targets) drawTarget(ctx, target)
     for (const enemy of this.enemies) drawEnemy(ctx, enemy)
     drawPlayer(ctx, this.player, this.ending?.won === false)

@@ -1,4 +1,4 @@
-import { ArrowLeft, Play, RotateCcw, Trophy } from "lucide-react"
+import { Flag, Play, RotateCcw, Skull, Trophy } from "lucide-react"
 import { useState } from "react"
 
 import { Game, type Progress } from "@/apps/rescue/game"
@@ -6,8 +6,7 @@ import { LEVELS } from "@/apps/rescue/levels"
 import { t } from "@/apps/rescue/lib/i18n"
 import { meta } from "@/apps/rescue/meta"
 import { GameOverlay, type GameScreen } from "@/components/game-overlay"
-import { Button } from "@/components/ui/button"
-import { GameStats, GameView, MusicButton, useGame } from "@/game/game-view"
+import { GameStat, GameStats, GameView, MusicButton, useGame } from "@/game/game-view"
 
 type Status = "ready" | "playing" | "won"
 
@@ -55,21 +54,18 @@ export default function RescueApp() {
   return (
     <GameView
       title={meta.title}
-      background="#87CEEB"
       canvasRef={canvasRef}
-      toolbar={
-        <>
-          <Button variant="outline" onClick={backToMenu} disabled={status === "ready"}>
-            <ArrowLeft data-icon="inline-start" />
-            {t("toMenu")}
-          </Button>
-          <GameStats>
-            <span>{t("level", { n: progress.level, max: LEVELS.length })}</span>
-            <span>{t("deaths", { n: progress.deaths })}</span>
-          </GameStats>
-          <MusicButton on={musicOn} onToggle={toggleMusic} />
-        </>
+      // While a game runs, the back arrow leads to the menu (level 1) instead of the home page.
+      back={status === "ready" ? undefined : backToMenu}
+      center={
+        <GameStats>
+          <GameStat icon={Flag} label={t("level", { n: progress.level, max: LEVELS.length })}>
+            {progress.level}/{LEVELS.length}
+          </GameStat>
+          <GameStat icon={Skull} label={t("deaths", { n: progress.deaths })}>{progress.deaths}</GameStat>
+        </GameStats>
       }
+      end={<MusicButton on={musicOn} onToggle={toggleMusic} />}
     >
       {status !== "playing" && (
         <GameOverlay screen={status === "ready" ? READY : won(progress.deaths)} onAction={start} />

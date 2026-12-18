@@ -10,7 +10,6 @@ type GameEvents = {
   onWin: () => void
 }
 
-const BACKGROUND = "#87CEEB"
 const MUSIC = "/game-assets/audios/anomaly.mp3"
 const MUSIC_VOLUME = 0.04
 /** Seconds between the explosion and the next attempt. */
@@ -108,7 +107,7 @@ export class Game {
 
   private draw(): void {
     const { ctx } = this.field
-    this.field.begin(BACKGROUND)
+    this.field.begin()
     for (const obstacle of this.run.visible) {
       if (obstacle.type === "platform") drawBlock(ctx, obstacle)
       else drawSpike(ctx, obstacle, obstacle.type === "spike-up")

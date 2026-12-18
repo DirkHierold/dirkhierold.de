@@ -1,4 +1,8 @@
-export type SceneTheme = 'light' | 'dark';
+import { GAME_PALETTES, type GameTheme } from '@/game/palette';
+
+export type SceneTheme = GameTheme;
+
+const hex = (color: string): number => parseInt(color.slice(1), 16);
 
 /** Monochrome glass scene; `background` matches the UI's --background so the header blends in. */
 export type ScenePalette = {
@@ -21,7 +25,7 @@ export type ScenePalette = {
 
 export const PALETTES: Record<SceneTheme, ScenePalette> = {
   light: {
-    background: 0xffffff,
+    background: hex(GAME_PALETTES.light.background),
     glass: 0xd8e2ea,
     floorOpacity: 0.3,
     wallOpacity: 0.16,
@@ -34,7 +38,7 @@ export const PALETTES: Record<SceneTheme, ScenePalette> = {
     environment: 0.7,
   },
   dark: {
-    background: 0x0a0a0a,
+    background: hex(GAME_PALETTES.dark.background),
     glass: 0x9aabb9,
     floorOpacity: 0.16,
     wallOpacity: 0.09,

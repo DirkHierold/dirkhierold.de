@@ -1,3 +1,4 @@
+import { gamePalette } from '@/game/palette';
 import { Ball } from './ball';
 import { randomRange } from '@/game/math';
 
@@ -13,7 +14,7 @@ export class Enemy extends Ball {
       x,
       y,
       radius,
-      color: '#FF6666', // Red
+      color: gamePalette().enemy,
       velocity: { x: vx, y: vy }
     });
   }

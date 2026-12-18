@@ -1,11 +1,11 @@
-import { Play, RotateCcw, Trophy } from "lucide-react"
+import { Play, RotateCcw, Repeat, Trophy } from "lucide-react"
 import { useState } from "react"
 
 import { Game } from "@/apps/dash/game"
 import { t } from "@/apps/dash/lib/i18n"
 import { meta } from "@/apps/dash/meta"
 import { GameOverlay, type GameScreen } from "@/components/game-overlay"
-import { GameStats, GameView, MusicButton, useGame } from "@/game/game-view"
+import { GameStat, GameStats, GameView, MusicButton, useGame } from "@/game/game-view"
 
 type Status = "ready" | "playing" | "won"
 
@@ -48,14 +48,13 @@ export default function DashApp() {
   return (
     <GameView
       title={meta.title}
-      background="#e0f7fa"
       canvasRef={canvasRef}
-      toolbar={
-        <>
-          <GameStats>{t("attempt", { n: attempt })}</GameStats>
-          <MusicButton on={musicOn} onToggle={toggleMusic} />
-        </>
+      center={
+        <GameStats>
+          <GameStat icon={Repeat} label={t("attempt", { n: attempt })}>{attempt}</GameStat>
+        </GameStats>
       }
+      end={<MusicButton on={musicOn} onToggle={toggleMusic} />}
     >
       {status !== "playing" && <GameOverlay screen={status === "ready" ? READY : won(attempt)} onAction={start} />}
     </GameView>

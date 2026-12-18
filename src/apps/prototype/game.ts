@@ -4,6 +4,7 @@ import {
 import { Field } from "@/game/field"
 import { GameLoop } from "@/game/loop"
 import { circleHitsRect, clamp, distance, randomInt, type Body, type Vector2 } from "@/game/math"
+import { gamePalette } from "@/game/palette"
 import { Particles } from "@/game/particles"
 import { Sound, type Voice } from "@/game/sound"
 
@@ -13,7 +14,6 @@ type Slime = { type: SlimeType; state: SlimeState; sprite: Sprite; attackTimer: 
 
 type GameEvents = { onGameOver: () => void }
 
-const GRASS = "#228B22"
 const PLAYER_SCALE = 3
 const SLIME_SCALE = 2
 /** Pixels per second. */
@@ -360,12 +360,9 @@ export class Game {
     // The field and the pictures may report before the game is set up.
     if (!this.slime) return
     const { field, scale, player, pictures } = this
-    const { ctx, width, height } = field
-    field.begin(GRASS, deltaTime)
+    const { ctx } = field
+    field.begin(deltaTime)
     this.particles.draw(ctx)
-    ctx.strokeStyle = "#000"
-    ctx.lineWidth = 4
-    ctx.strokeRect(0, 0, width, height)
 
     // Whoever stands further down is in front.
     const characters = [
@@ -391,11 +388,12 @@ export class Game {
   /** Rings that grow and fade where the player tapped. */
   private drawTaps(): void {
     const { ctx } = this.field
+    const palette = gamePalette()
     for (const { position, attack, time } of this.taps) {
       const progress = 1 - (1 - time / TAP_TIME) ** 3
       const radius = (attack ? 25 : 40) * (0.5 + 0.8 * progress)
       ctx.globalAlpha = 1 - progress
-      ctx.strokeStyle = attack ? "#e74c3c" : "#e67e22"
+      ctx.strokeStyle = attack ? palette.enemy : palette.target
       ctx.lineWidth = attack ? 3 : 4
       ctx.beginPath()
       ctx.arc(position.x, position.y, radius, 0, Math.PI * 2)

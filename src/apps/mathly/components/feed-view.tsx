@@ -12,7 +12,6 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { useMathFit } from "@/apps/mathly/hooks/use-math-fit"
 import { type useMathFeed } from "@/apps/mathly/hooks/use-mathfeed"
-import { MAX_LEVEL } from "@/apps/mathly/engine/math-engine.js"
 import { t } from "@/apps/mathly/lib/i18n"
 import { topicColor, topicName } from "@/apps/mathly/lib/series"
 import { cn } from "@/lib/utils"
@@ -22,7 +21,7 @@ type Feed = ReturnType<typeof useMathFeed>
 type TaskExtras = { figure?: Figure; solution?: Figure; prompt?: { id: string; n?: number } }
 
 export function FeedView({ feed }: { feed: Feed }) {
-  const { state, daily, celebration, startLevels, task, slot, currentStep, typed, locked, selected, answer, answerTyped, advance, mathError, exitRun } =
+  const { state, daily, celebration, task, slot, currentStep, typed, locked, selected, answer, answerTyped, advance, mathError, exitRun } =
     feed
   const practiceRef = useRef<HTMLElement>(null)
   useMathFit(practiceRef, true, [task, currentStep], mathError)
@@ -31,58 +30,32 @@ export function FeedView({ feed }: { feed: Feed }) {
   const answeredWrong = locked && selected !== currentStep.answerId
   const streak = state.skills[slot.type].streak as number
   const level = state.skills[slot.type].level as number
-  const startLevel = startLevels[slot.type] ?? level
-  const pct = (value: number) => `${(Math.min(MAX_LEVEL, Math.max(0, value)) / MAX_LEVEL) * 100}%`
   const explanation = EXPLAIN[explanationKey(task)]
   const { figure, solution, prompt } = task.data as TaskExtras
   // After a wrong answer the explanation picture (if any) takes the task picture's place.
   const picture = answeredWrong && solution ? solution : figure
+  const showNext = Boolean(answeredWrong || celebration)
   const instruction = prompt ? t(PROMPTS[prompt.id], { n: prompt.n ?? "" }) : t(typed ? "instructionTyped" : "instruction")
 
   return (
     <section
       ref={practiceRef}
-      className="relative grid h-full min-h-0 grid-rows-[auto_minmax(0,3fr)_auto_minmax(0,4fr)_auto] gap-2 px-4 pt-0 pb-3 short:grid-cols-2 short:grid-rows-[auto_auto_minmax(0,1fr)_auto] short:gap-x-4"
+      className="relative grid h-full min-h-0 grid-rows-[auto_minmax(0,1fr)_auto_minmax(0,1fr)_auto] gap-2 px-4 pt-0 pb-3 short:grid-cols-2 short:grid-rows-[auto_auto_minmax(0,1fr)_auto] short:gap-x-4"
     >
-      <div className="short:col-span-2">
-        <MathlyHeader
-          className="px-0"
-          daily={daily}
-          start={
-            <button
-              type="button"
-              onClick={exitRun}
-              aria-label={t("runExit")}
-              className="grid size-9 shrink-0 place-items-center rounded-full text-muted-foreground outline-none focus-visible:bg-accent"
-            >
-              <X className="size-5" aria-hidden="true" />
-            </button>
-          }
-        />
-        <div
-          role="progressbar"
-          aria-label={t("runLevelBarLabel", { topic: topicName(slot.type), level })}
-          aria-valuemin={0}
-          aria-valuemax={MAX_LEVEL}
-          aria-valuenow={level}
-          className="relative mt-1.5 h-2 overflow-hidden rounded-full bg-muted"
-        >
-          <span
-            className="absolute inset-y-0 left-0 bg-foreground/40 transition-all duration-300"
-            style={{ width: pct(Math.min(level, startLevel)) }}
-          />
-          <span
-            className={cn(
-              "absolute inset-y-0 transition-all duration-300",
-              level >= startLevel ? "bg-success" : "bg-destructive"
-            )}
-            style={{
-              left: pct(Math.min(level, startLevel)),
-              width: pct(Math.abs(level - startLevel)),
-            }}
-          />
-        </div>
-      </div>
+      <MathlyHeader
+        className="px-0 short:col-span-2"
+        daily={daily}
+        start={
+          <button
+            type="button"
+            onClick={exitRun}
+            aria-label={t("runExit")}
+            className="grid size-9 shrink-0 place-items-center rounded-full text-muted-foreground outline-none focus-visible:bg-accent"
+          >
+            <X className="size-5" aria-hidden="true" />
+          </button>
+        }
+      />
 
       {celebration ? (
         <div
@@ -116,35 +89,12 @@ export function FeedView({ feed }: { feed: Feed }) {
 
       <p
         className={cn(
-          "flex h-10 items-center justify-center gap-1.5 text-center text-xs leading-tight short:col-start-2 short:row-start-2 sm:text-sm",
-          answeredWrong
-            ? "font-medium text-destructive"
-            : "text-muted-foreground"
+          "flex h-10 items-center justify-center text-center text-sm leading-tight short:col-start-2 short:row-start-2 sm:text-base",
+          answeredWrong ? "font-medium text-destructive" : "text-muted-foreground"
         )}
       >
-        {/* Category, level and streak share the line with the instruction; a wrong answer's explanation takes the whole line. */}
-        {answeredWrong ? (
-          <span>{explanation && t(explanation)}</span>
-        ) : (
-          <>
-            <span className="shrink-0 font-semibold text-foreground">{topicName(slot.type)}</span>
-            <span className="shrink-0 font-medium tabular-nums">
-              {t("levelShort", { n: level })}
-            </span>
-            <span
-              className={cn(
-                "flex shrink-0 items-center gap-0.5 font-semibold tabular-nums",
-                streak > 0 ? "text-orange-500" : "text-muted-foreground/50"
-              )}
-              aria-label={t("streakLabel", { n: streak })}
-            >
-              <Flame className="size-3.5 sm:size-4" aria-hidden="true" />
-              {streak}
-            </span>
-            <span aria-hidden="true">·</span>
-            <span className="min-w-0 truncate">{instruction}</span>
-          </>
-        )}
+        {/* Only the instruction stands between task and answers; a wrong answer's explanation replaces it. */}
+        <span className="line-clamp-2">{answeredWrong ? explanation && t(explanation) : instruction}</span>
       </p>
 
       {typed ? (
@@ -206,19 +156,39 @@ export function FeedView({ feed }: { feed: Feed }) {
         </>
       )}
 
-      <Button
-        size="lg"
-        onClick={advance}
-        disabled={!(answeredWrong || celebration)}
-        aria-hidden={!(answeredWrong || celebration)}
-        tabIndex={answeredWrong || celebration ? 0 : -1}
-        className={cn(
-          "h-12 w-full rounded-2xl text-base font-semibold short:col-span-2 short:h-10",
-          !(answeredWrong || celebration) && "invisible"
-        )}
-      >
-        {t("runNext")}
-      </Button>
+      {/* Under the answers: category, level and streak, or "Weiter" in the same place when it is needed. */}
+      <div className="grid h-12 *:col-start-1 *:row-start-1 short:col-span-2 short:h-10">
+        <p
+          aria-hidden={showNext}
+          className={cn(
+            "flex items-center justify-center gap-2 text-sm text-muted-foreground",
+            showNext && "invisible"
+          )}
+        >
+          <span className="font-semibold text-foreground">{topicName(slot.type)}</span>
+          <span className="font-medium tabular-nums">{t("levelShort", { n: level })}</span>
+          <span
+            className={cn(
+              "flex items-center gap-0.5 font-semibold tabular-nums",
+              streak > 0 ? "text-orange-500" : "text-muted-foreground/50"
+            )}
+            aria-label={t("streakLabel", { n: streak })}
+          >
+            <Flame className="size-4" aria-hidden="true" />
+            {streak}
+          </span>
+        </p>
+        <Button
+          size="lg"
+          onClick={advance}
+          disabled={!showNext}
+          aria-hidden={!showNext}
+          tabIndex={showNext ? 0 : -1}
+          className={cn("h-full w-full rounded-2xl text-base font-semibold", !showNext && "invisible")}
+        >
+          {t("runNext")}
+        </Button>
+      </div>
     </section>
   )
 }

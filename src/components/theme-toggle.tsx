@@ -1,32 +1,22 @@
 import { Moon, Sun } from "lucide-react"
 
 import { useTheme } from "@/components/theme-provider"
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import { Button } from "@/components/ui/button"
 import { t } from "@/lib/messages"
 
-const OPTIONS = [
-  { value: "light", icon: Sun, label: t("themeLight") },
-  { value: "dark", icon: Moon, label: t("themeDark") },
-] as const
-
+/** One button that switches between light and dark; its icon shows the theme it switches to. */
 export function ThemeToggle() {
   const { theme, setTheme } = useTheme()
+  const dark = theme === "dark"
+  const Icon = dark ? Sun : Moon
   return (
-    <ToggleGroup
-      type="single"
+    <Button
       variant="outline"
-      spacing={0}
-      value={theme}
-      onValueChange={(value) => {
-        if (value === "light" || value === "dark") setTheme(value)
-      }}
-      aria-label={t("theme")}
+      size="icon"
+      onClick={() => setTheme(dark ? "light" : "dark")}
+      aria-label={dark ? t("themeToLight") : t("themeToDark")}
     >
-      {OPTIONS.map(({ value, icon: Icon, label }) => (
-        <ToggleGroupItem key={value} value={value} aria-label={label} className="size-9 short:size-8">
-          <Icon className="size-4" />
-        </ToggleGroupItem>
-      ))}
-    </ToggleGroup>
+      <Icon />
+    </Button>
   )
 }

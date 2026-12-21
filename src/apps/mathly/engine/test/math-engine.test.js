@@ -88,13 +88,13 @@ test('linear equation generator creates an exact solution and asks one step only
     const starts = new Set();
     for (let iteration = 0; iteration < 200; iteration++) {
         const task = generateTask('linear', 1 + (iteration % MAX_LEVEL));
-        const { a, b, c, solution, start } = task.data;
+        const { a, b, c, x, start } = task.data;
         starts.add(start);
-        assert.ok(equal(add(multiply(a, solution), b), c));
+        assert.ok(equal(add(multiply(a, x), b), c));
         const answer = getNextStep(task).answerTex;
         assert.equal(answer, start === 0
             ? currentLine(applyNextStep(task))
-            : `x = ${format(solution)}`);
+            : `x = ${format(x)}`);
         assert.equal(isTaskComplete(applyNextStep(task)), true);
     }
     assert.deepEqual([...starts].sort(), [0, 1]);
@@ -208,7 +208,7 @@ test('every difficulty level yields complete, rendering tasks and low levels sta
 
     for (let run = 0; run < 100; run++) {
         const easyLinear = generateTask('linear', 1).data;
-        for (const value of [easyLinear.a, easyLinear.b, easyLinear.solution]) assert.equal(value.d, 1);
+        for (const value of [easyLinear.a, easyLinear.b, easyLinear.x]) assert.equal(value.d, 1);
         const easyPower = generateTask('powers', 1).data;
         assert.ok(['product', 'root'].includes(easyPower.kind));
         assert.ok(['simplify', 'add'].includes(generateTask('fractions', 1).data.kinds[0]));
@@ -242,4 +242,18 @@ test('every task offers a matching explanation key for wrong answers', () => {
         'naturals-add', 'naturals-divide', 'naturals-laws', 'naturals-multiply', 'naturals-powerOfTen', 'naturals-round', 'naturals-square', 'naturals-subtract',
         'parts-compare', 'parts-expand', 'parts-numberline', 'parts-reduce', 'parts-shaded', 'parts-toDecimal', 'parts-toFraction', 'parts-toPercent'
     ].sort());
+});
+
+test('task pictures (figure, solution) are always drawable figures', () => {
+    const kinds = ['pie', 'bars', 'numberline', 'rect', 'cuboid', 'columns'];
+    for (const type of TASK_TYPES) {
+        for (let level = 1; level <= MAX_LEVEL; level += 7) {
+            for (let run = 0; run < 20; run++) {
+                const { data } = generateTask(type, level);
+                for (const picture of [data.figure, data.solution]) {
+                    if (picture !== undefined) assert.ok(kinds.includes(picture.kind), `${type} ${level}: ${JSON.stringify(picture)}`);
+                }
+            }
+        }
+    }
 });

@@ -101,14 +101,14 @@ const generateLinearEquation = level => {
     if (same(absolute(a), rational(1))) a = rational(tier <= 3 ? 2 : -2);
     if (tier <= 3 && a.n < 0) a = negate(a);
     const b = randomRational({ nonzero: true, profile });
-    const solution = randomRational({ profile });
-    const c = add(multiply(a, solution), b);
+    const x = randomRational({ profile });
+    const c = add(multiply(a, x), b);
     // One micro step per task: either move the constant or divide by the coefficient.
     const start = tier <= 2 || Math.random() < 0.5 ? 1 : 0;
     return {
         type: 'linear',
         stage: start,
-        data: { a, b, c, solution, start }
+        data: { a, b, c, x, start }
     };
 };
 
@@ -449,10 +449,10 @@ const generatePowerTask = level => {
 };
 
 const linearLine = (task, stage) => {
-    const { a, b, c, solution } = task.data;
+    const { a, b, c, x } = task.data;
     if (stage === 0) return `${formatAffine(a, b)} = ${formatRational(c)}`;
     if (stage === 1) return `${termWithSign(a, 'x', true)} = ${formatRational(subtract(c, b))}`;
-    return `x = ${formatRational(solution)}`;
+    return `x = ${formatRational(x)}`;
 };
 
 const rules = [
@@ -476,14 +476,14 @@ const rules = [
         apply: task => ({ ...task, stage: 2 }),
         answer: task => linearLine(task, 2),
         distractors: task => {
-            const { a, b, c, solution } = task.data;
+            const { a, b, c, x } = task.data;
             return [
                 `x = ${formatRational(divide(subtract(c, b), multiply(a, a)))}`,
                 `x = ${formatRational(divide(c, a))}`,
                 `x = ${formatRational(subtract(c, b))}`,
-                `x = ${formatRational(add(solution, rational(1)))}`,
-                `x = ${formatRational(subtract(solution, rational(1)))}`,
-                `x = ${formatRational(negate(solution))}`
+                `x = ${formatRational(add(x, rational(1)))}`,
+                `x = ${formatRational(subtract(x, rational(1)))}`,
+                `x = ${formatRational(negate(x))}`
             ];
         }
     },

@@ -234,6 +234,12 @@ test('every task offers a matching explanation key for wrong answers', () => {
         'linear-0', 'linear-1',
         'powers-fractional', 'powers-negative', 'powers-negative-fractional', 'powers-power', 'powers-product', 'powers-quotient', 'powers-root',
         'squares-binomial', 'squares-product', 'squares-root', 'squares-square',
-        'terms-collect', 'terms-expand'
-    ]);
+        'terms-collect', 'terms-expand',
+        'decimals-add', 'decimals-divide', 'decimals-mean', 'decimals-multiply', 'decimals-round', 'decimals-shift', 'decimals-subtract',
+        'divisibility-divisor', 'divisibility-factorize', 'divisibility-rule', 'divisibility-smallestPrime',
+        'measures-area', 'measures-areaUnits', 'measures-decimalUnits', 'measures-length', 'measures-mass', 'measures-missingSide',
+        'measures-perimeter', 'measures-surface', 'measures-time', 'measures-volume', 'measures-volumeUnits',
+        'naturals-add', 'naturals-divide', 'naturals-laws', 'naturals-multiply', 'naturals-powerOfTen', 'naturals-round', 'naturals-square', 'naturals-subtract',
+        'parts-compare', 'parts-expand', 'parts-numberline', 'parts-reduce', 'parts-shaded', 'parts-toDecimal', 'parts-toFraction', 'parts-toPercent'
+    ].sort());
 });

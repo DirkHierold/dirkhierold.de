@@ -11,10 +11,12 @@ const [block, fit] = await Promise.all([
 ]);
 
 test('React formula renderer waits for fonts and applies a shared answer scale', () => {
-    assert.match(block, /katex\.render\(`\\\\mathsf\{\$\{tex\}\}`, element, \{\s*displayMode: true,\s*throwOnError: true,\s*trust: false/);
+    assert.match(block, /katex\.render\(`\\\\mathsf\{\$\{localized\}\}`, element, \{\s*displayMode: true,\s*throwOnError: true,/);
+    // Only the gaps of typed answers may use an HTML extension, and only \htmlClass.
+    assert.match(block, /trust: trust \? \(context\) => context\.command === "\\\\htmlClass" : false/);
     assert.match(fit, /document\.fonts\.ready\s*\.then\(\(\) => \{\s*fontsReady = true\s*fit\(\)/);
     assert.match(fit, /new ResizeObserver\(fit\)/);
-    assert.match(fit, /sharedMathScale\(\s*items\s*\.filter/);
+    assert.match(fit, /sharedMathScale\(choices\.map/);
     assert.match(fit, /content\.style\.setProperty\(\s*"--math-scale"/);
 });
 

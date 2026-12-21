@@ -7,12 +7,14 @@ import { MathlyHeader } from "@/apps/mathly/components/mathly-header"
 import { BottomNav, type View } from "@/apps/mathly/components/bottom-nav"
 import { CelebrationContent } from "@/apps/mathly/components/celebration"
 import { FeedView } from "@/apps/mathly/components/feed-view"
+import { GradePicker } from "@/apps/mathly/components/grade-picker"
 import { HomeView } from "@/apps/mathly/components/home-view"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { useMathFeed } from "@/apps/mathly/hooks/use-mathfeed"
 import { useDocumentMeta } from "@/hooks/use-document-meta"
 import { t } from "@/apps/mathly/lib/i18n"
+import { loadGrade, saveGrade, type Grade } from "@/apps/mathly/lib/mathfeed-state"
 import { cn } from "@/lib/utils"
 
 const BadgesView = lazy(() => import("@/apps/mathly/components/badges-view"))
@@ -35,8 +37,30 @@ function Shell({
 
 export default function MathlyApp() {
   useDocumentMeta({ title: t("appTitle"), description: t("description") })
+  const [grade, setGrade] = useState<Grade | null>(loadGrade)
+  const [picking, setPicking] = useState(false)
+
+  if (!grade || picking) {
+    return (
+      <Shell>
+        <GradePicker
+          current={grade}
+          onPick={(picked) => {
+            saveGrade(picked)
+            setGrade(picked)
+            setPicking(false)
+          }}
+        />
+      </Shell>
+    )
+  }
+  // A new key gives the other grade its own feed, loaded from its own saved progress.
+  return <GradeApp key={grade} grade={grade} onChangeGrade={() => setPicking(true)} />
+}
+
+function GradeApp({ grade, onChangeGrade }: { grade: Grade; onChangeGrade: () => void }) {
   const [view, setView] = useState<View>("home")
-  const feed = useMathFeed()
+  const feed = useMathFeed(grade)
 
   if (feed.startupError) {
     return (
@@ -88,7 +112,7 @@ export default function MathlyApp() {
         {feed.mode === "run" ? (
           <FeedView feed={feed} />
         ) : view === "home" ? (
-          <HomeView feed={feed} />
+          <HomeView feed={feed} grade={grade} onChangeGrade={onChangeGrade} />
         ) : (
           <Suspense fallback={null}>
             <BadgesView feed={feed} />

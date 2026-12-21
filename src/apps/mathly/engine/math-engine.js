@@ -1,3 +1,8 @@
+import { MAX_LEVEL, fixedTask, grow, pick, randomInt, tierOf, uniqueTex } from './task-kit.js';
+import { GRADE5_GENERATORS, GRADE5_TYPES } from './grade5.js';
+
+export { MAX_LEVEL };
+
 const gcd = (a, b) => {
     a = Math.abs(a);
     b = Math.abs(b);
@@ -31,14 +36,6 @@ export const formatRational = value => {
     const sign = value.n < 0 ? '-' : '';
     return `${sign}\\frac{${Math.abs(value.n)}}{${value.d}}`;
 };
-
-const randomInt = (minimum, maximum) => Math.floor(Math.random() * (maximum - minimum + 1)) + minimum;
-const pick = items => items[randomInt(0, items.length - 1)];
-export const MAX_LEVEL = 100;
-
-// Levels 1..100: every ten levels unlock a new tier of task kinds, and within and across tiers the numbers keep growing.
-const tierOf = level => Math.min(10, Math.max(1, Math.ceil(level / 10)));
-const grow = (level, from, to) => Math.round(from + (to - from) * (Math.min(MAX_LEVEL, Math.max(1, level)) - 1) / (MAX_LEVEL - 1));
 
 const profileFor = tier => ({
     max: tier <= 3 ? 4 : tier <= 6 ? 6 : 8,
@@ -115,21 +112,7 @@ const generateLinearEquation = level => {
     };
 };
 
-// Fixed-line tasks (terms, fractions, squares) carry their lines and distractors precomputed.
-// Every task is exactly one micro step, so the whole task is a single choice.
-const fixedTask = (type, kinds, lines, wrong) => ({
-    type,
-    stage: 0,
-    data: { kinds, lines, wrong }
-});
 
-const uniqueTex = (answerTex, candidates) => {
-    const result = [];
-    for (const candidate of candidates) {
-        if (candidate !== answerTex && !result.includes(candidate)) result.push(candidate);
-    }
-    return result;
-};
 
 const intTex = value => String(value);
 
@@ -513,9 +496,17 @@ const rules = [
     }
 ];
 
-export const TASK_TYPES = Object.freeze(['fractions', 'terms', 'powers', 'linear', 'squares']);
+// The five topics of each grade; a device practises one grade, each with its own saved progress.
+export const GRADE_TYPES = Object.freeze({
+    5: GRADE5_TYPES,
+    9: Object.freeze(['fractions', 'terms', 'powers', 'linear', 'squares'])
+});
+/** @type {readonly (5 | 9)[]} */
+export const GRADES = Object.freeze([5, 9]);
+export const TASK_TYPES = Object.freeze(GRADES.flatMap(grade => GRADE_TYPES[grade]));
 
 export const generateTask = (type = pick(TASK_TYPES), level = MAX_LEVEL) => {
+    if (type in GRADE5_GENERATORS) return GRADE5_GENERATORS[type](level);
     if (type === 'linear') return generateLinearEquation(level);
     if (type === 'terms') return generateTermTask(level);
     if (type === 'fractions') return generateFractionTask(level);

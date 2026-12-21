@@ -38,3 +38,30 @@
     font-size: 19px;
   }
 }
+
+/* Gaps of a typed answer (gap-input.tsx): a box per number, the active one ringed, right and wrong after OK. */
+.math-fit .mathly-gap {
+  display: inline-block;
+  min-width: 1em;
+  margin: 0 0.06em;
+  padding: 0 0.12em;
+  border: 0.05em solid var(--border);
+  border-radius: 0.14em;
+  background: var(--muted);
+  text-align: center;
+}
+
+.math-fit .mathly-gap.is-active {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 0.05em var(--primary);
+}
+
+.math-fit .mathly-gap.is-right {
+  border-color: var(--success);
+  color: var(--success);
+}
+
+.math-fit .mathly-gap.is-wrong {
+  border-color: var(--destructive);
+  color: var(--destructive);
+}

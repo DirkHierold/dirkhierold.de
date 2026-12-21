@@ -5,20 +5,24 @@ import { currentLine, explanationKey } from "@/apps/mathly/engine/math-engine.js
 import { MathlyHeader } from "@/apps/mathly/components/mathly-header"
 import { CelebrationContent } from "@/apps/mathly/components/celebration"
 import { MathBlock } from "@/apps/mathly/components/math-block"
-import { EXPLAIN } from "@/apps/mathly/components/task-types"
+import { GapInput } from "@/apps/mathly/components/gap-input"
+import { TaskFigure, type Figure } from "@/apps/mathly/components/task-figure"
+import { EXPLAIN, PROMPTS } from "@/apps/mathly/components/task-types"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { useMathFit } from "@/apps/mathly/hooks/use-math-fit"
 import { type useMathFeed } from "@/apps/mathly/hooks/use-mathfeed"
 import { MAX_LEVEL } from "@/apps/mathly/engine/math-engine.js"
 import { t } from "@/apps/mathly/lib/i18n"
-import { topicName } from "@/apps/mathly/lib/series"
+import { topicColor, topicName } from "@/apps/mathly/lib/series"
 import { cn } from "@/lib/utils"
 
 type Feed = ReturnType<typeof useMathFeed>
+// Grade 5 tasks may carry a picture, a picture for the explanation and their own instruction.
+type TaskExtras = { figure?: Figure; solution?: Figure; prompt?: { id: string; n?: number } }
 
 export function FeedView({ feed }: { feed: Feed }) {
-  const { state, daily, celebration, startLevels, task, slot, currentStep, locked, selected, answer, advance, mathError, exitRun } =
+  const { state, daily, celebration, startLevels, task, slot, currentStep, typed, locked, selected, answer, answerTyped, advance, mathError, exitRun } =
     feed
   const practiceRef = useRef<HTMLElement>(null)
   useMathFit(practiceRef, true, [task, currentStep], mathError)
@@ -30,6 +34,10 @@ export function FeedView({ feed }: { feed: Feed }) {
   const startLevel = startLevels[slot.type] ?? level
   const pct = (value: number) => `${(Math.min(MAX_LEVEL, Math.max(0, value)) / MAX_LEVEL) * 100}%`
   const explanation = EXPLAIN[explanationKey(task)]
+  const { figure, solution, prompt } = task.data as TaskExtras
+  // After a wrong answer the explanation picture (if any) takes the task picture's place.
+  const picture = answeredWrong && solution ? solution : figure
+  const instruction = prompt ? t(PROMPTS[prompt.id], { n: prompt.n ?? "" }) : t(typed ? "instructionTyped" : "instruction")
 
   return (
     <section
@@ -90,8 +98,18 @@ export function FeedView({ feed }: { feed: Feed }) {
         <>
       <Card className="min-h-0 gap-0 py-0 short:col-start-1 short:row-span-2 short:row-start-2">
         <CardContent className="relative min-h-0 flex-1 px-0">
-          <div className="absolute inset-3">
-            <MathBlock tex={currentLine(task)} kind="task" onError={mathError} />
+          <div className="absolute inset-3 flex flex-col gap-2">
+            {picture && (
+              <TaskFigure
+                figure={picture}
+                color={topicColor(slot.type)}
+                label={instruction}
+                className="min-h-0 flex-[3]"
+              />
+            )}
+            <div className={cn("relative min-h-0", picture ? "flex-[2]" : "flex-1")}>
+              <MathBlock tex={currentLine(task)} kind="task" onError={mathError} />
+            </div>
           </div>
         </CardContent>
       </Card>
@@ -124,11 +142,22 @@ export function FeedView({ feed }: { feed: Feed }) {
               {streak}
             </span>
             <span aria-hidden="true">·</span>
-            <span className="min-w-0 truncate">{t("instruction")}</span>
+            <span className="min-w-0 truncate">{instruction}</span>
           </>
         )}
       </p>
 
+      {typed ? (
+        <GapInput
+          key={`${slot.number}:${currentStep.answerTex}`}
+          parts={typed}
+          locked={locked}
+          correct={selected === currentStep.answerId}
+          onSubmit={answerTyped}
+          onError={mathError}
+          className="short:col-start-2 short:row-start-3"
+        />
+      ) : (
       <div className="grid min-h-0 grid-cols-2 grid-rows-2 gap-2 short:col-start-2 short:row-start-3">
         {currentStep.choices.map(
           (choice: { id: string; tex: string }, index: number) => {
@@ -173,6 +202,7 @@ export function FeedView({ feed }: { feed: Feed }) {
           }
         )}
       </div>
+      )}
         </>
       )}
 

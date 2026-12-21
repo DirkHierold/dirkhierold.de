@@ -88,7 +88,7 @@ export const awardBadges = (state, today, { silent = false } = {}) => {
     const rewards = state.rewards;
     rewards.bestStreak = METRICS.correctStreak(state);
     const earned = [];
-    for (const entry of BADGES) {
+    for (const entry of badgesFor(state)) {
         if (rewards.badges[entry.id] || badgeValue(entry, state, today) < entry.target) continue;
         rewards.badges[entry.id] = today;
         earned.push(entry.id);
@@ -101,5 +101,10 @@ export const awardBadges = (state, today, { silent = false } = {}) => {
 export const markBadgeSeen = (rewards, id) => {
     rewards.unseenBadges = rewards.unseenBadges.filter(unseen => unseen !== id);
 };
+
+// A saved state only knows the topics of its grade: their badges plus all the shared ones.
+const ownTopic = (state, entry) => !entry.type || entry.type in state.skills;
+export const badgesFor = state => BADGES.filter(entry => ownTopic(state, entry));
+export const badgeGroupsFor = state => BADGE_GROUPS.filter(group => ownTopic(state, group));
 
 export const badgeById = id => BADGES.find(entry => entry.id === id) ?? null;

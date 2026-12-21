@@ -5,9 +5,10 @@ import { recommendedTopic } from "@/apps/mathly/engine/session.js"
 import { overallLevel, topicLevel } from "@/apps/mathly/engine/skills.js"
 import { buildChart, levelChange } from "@/apps/mathly/engine/level-series.js"
 import { MathlyHeader } from "@/apps/mathly/components/mathly-header"
+import { Button } from "@/components/ui/button"
 import { celebrate } from "@/apps/mathly/lib/celebrate"
 import { type useMathFeed } from "@/apps/mathly/hooks/use-mathfeed"
-import { berlinDateKey, TYPE_KEYS } from "@/apps/mathly/lib/mathfeed-state"
+import { berlinDateKey, typesOf, type Grade } from "@/apps/mathly/lib/mathfeed-state"
 import { signed, t } from "@/apps/mathly/lib/i18n"
 import { topicName } from "@/apps/mathly/lib/series"
 import { cn } from "@/lib/utils"
@@ -23,15 +24,16 @@ const PETAL_DISTANCE = 37
 const celebrated = new WeakSet<object>()
 
 // One decision per day: the big button. The ring shows the total level (sum of all category levels) as an incomplete circle (full = every category at 100).
-export function HomeView({ feed }: { feed: Feed }) {
+export function HomeView({ feed, grade, onChangeGrade }: { feed: Feed; grade: Grade; onChangeGrade: () => void }) {
   const { state, beginRun, summary, daily } = feed
   const today = berlinDateKey()
   const { rewards, session, skills } = state
   const doneToday = rewards.lastDay === today && !session
-  const levelKey = TYPE_KEYS.map(type => `${skills[type].level}:${skills[type].tasks > 0}`).join()
+  const types = typesOf(state)
+  const levelKey = types.map(type => `${skills[type].level}:${skills[type].tasks > 0}`).join()
   const suggested = useMemo(() => recommendedTopic(skills) as string | null, [levelKey])
   const level = overallLevel(skills) as number
-  const fraction = Math.min(1, level / (TYPE_KEYS.length * 100))
+  const fraction = Math.min(1, level / (types.length * 100))
   const chart = buildChart(
     rewards.levelHistory,
     rewards.topicHistory as Record<string, { day: string; level: number }[]>,
@@ -50,7 +52,14 @@ export function HomeView({ feed }: { feed: Feed }) {
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-    <MathlyHeader daily={daily} />
+    <MathlyHeader
+      daily={daily}
+      end={
+        <Button variant="outline" size="sm" className="font-semibold" onClick={onChangeGrade} aria-label={t("gradeChange", { n: grade })}>
+          {t("gradeShort", { n: grade })}
+        </Button>
+      }
+    />
     <section className="grid min-h-0 flex-1 grid-rows-[auto_minmax(0,1fr)] gap-3 px-4 pt-6 pb-4 short:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] short:grid-rows-[minmax(0,1fr)] short:gap-4 short:pt-1 short:pb-2">
         <header className="flex min-h-32 shrink-0 flex-col items-center justify-center text-center short:min-h-0">
           <Check
@@ -80,7 +89,7 @@ export function HomeView({ feed }: { feed: Feed }) {
             {!suggested && <span aria-hidden="true" className="animate-halo pointer-events-none absolute inset-0 rounded-full border-2 border-primary" />}
             <Ring
               fraction={fraction}
-              previous={Math.min(1, Math.max(0, (level - (change?.delta ?? 0)) / (TYPE_KEYS.length * 100)))}
+              previous={Math.min(1, Math.max(0, (level - (change?.delta ?? 0)) / (types.length * 100)))}
               label={t("homeRingLabel", { level })}
             />
             <div className="text-center">
@@ -102,8 +111,8 @@ export function HomeView({ feed }: { feed: Feed }) {
               </p>
             </div>
           </button>
-          {TYPE_KEYS.map((type, index) => {
-            const angle = (index * 2 * Math.PI) / TYPE_KEYS.length
+          {types.map((type, index) => {
+            const angle = (index * 2 * Math.PI) / types.length
             const topic = topicLevel(skills[type]) as number
             const topicChange = levelChange((chart.topics[type] ?? []).slice(-2))
             return (

@@ -65,11 +65,9 @@ export function useMathFit(
           return
         }
         const items = measurements as NonNullable<(typeof measurements)[number]>[]
-        const answerScale = sharedMathScale(
-          items
-            .filter((item) => item.container.dataset.mathKind === "choice")
-            .map((item) => item.scale)
-        )
+        const choices = items.filter((item) => item.container.dataset.mathKind === "choice")
+        // Typed answers have no tiles, so there is no shared tile scale to find.
+        const answerScale = choices.length ? sharedMathScale(choices.map((item) => item.scale)) : 1
         if (answerScale === null) {
           onError(
             new Error(t("errFitShared"))

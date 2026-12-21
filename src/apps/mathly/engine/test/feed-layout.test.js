@@ -28,7 +28,7 @@ test('UI is built from original shadcn/ui components and the existing math domai
     assert.match(badges, /from "@\/apps\/mathly\/engine\/badges\.js"/);
     assert.match(badges, /from "@\/components\/ui\/milestone-grid"/);
     assert.match(feed, /from "@\/apps\/mathly\/engine\/math-engine\.js"/);
-    assert.match(state, /STORAGE_KEY = storageKey\("mathly", "state-v6"\)/);
+    assert.match(state, /storageKey\("mathly", grade === 9 \? "state-v6" : `state-v6-grade\$\{grade\}`\)/);
     assert.match(hook, /recordStepAnswer/);
     assert.match(main, /<ThemeProvider storageKey=\{storageKey\("site", "theme"\)\}>/);
     assert.match(css, /@import "tw-animate-css"/);

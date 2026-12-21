@@ -15,13 +15,15 @@ import {
 } from "@/apps/mathly/engine/session.js"
 import { awardBadges, markBadgeSeen } from "@/apps/mathly/engine/badges.js"
 import { recordStepAnswer } from "@/apps/mathly/engine/stats-data.js"
+import { gapValues, sameEntries, typedAnswer } from "@/apps/mathly/engine/gaps.js"
 import { useActiveTimer } from "@/apps/mathly/hooks/use-active-timer"
 import {
-  STORAGE_KEY,
   berlinDateKey,
   createState,
   dailyFor,
   loadState,
+  stateKey,
+  type Grade,
   type MathFeedState,
 } from "@/apps/mathly/lib/mathfeed-state"
 import { t } from "@/apps/mathly/lib/i18n"
@@ -32,23 +34,28 @@ export type Summary = ReturnType<typeof finishSession>
 // A praise shown on its own party screen: a streak bonus or a newly earned badge.
 export type Celebration = { kind: "streak"; type: string } | { kind: "badge"; id: string }
 type Task = ReturnType<typeof generateTask>
+// The answer of a typed step: fixed TeX pieces and the numbers to type into the gaps.
+export type AnswerPart = { tex: string } | { gap: string }
+// The id a typed answer is selected under: right answers use the correct tile's id, so both answer kinds share one flow.
+const TYPED_WRONG = "typed"
 
 type Boot = { state: MathFeedState; error: string }
 
-function boot(): Boot {
+function boot(grade: Grade): Boot {
   try {
-    return { state: loadState(), error: "" }
+    return { state: loadState(grade), error: "" }
   } catch (error) {
     console.error("MathFeed konnte nicht gestartet werden:", error)
     return {
-      state: createState(),
+      state: createState(grade),
       error: `${t("errStart")} ${(error as Error).message}`,
     }
   }
 }
 
-export function useMathFeed() {
-  const [initial] = useState(boot)
+// One practice feed for one grade; the app remounts it when the grade changes.
+export function useMathFeed(grade: Grade) {
+  const [initial] = useState(() => boot(grade))
   const startupError = initial.error
   const stateRef = useRef(initial.state)
   const [, setRevision] = useState(0)
@@ -84,15 +91,20 @@ export function useMathFeed() {
   const save = useCallback(() => {
     try {
       awardBadges(stateRef.current, berlinDateKey())
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(stateRef.current))
+      localStorage.setItem(stateKey(grade), JSON.stringify(stateRef.current))
     } catch (error) {
       reportError(t("errSave"), error)
     }
-  }, [reportError])
+  }, [grade, reportError])
 
   useActiveTimer(stateRef, mode === "run" && !startupError, save, rerender)
 
   const currentStep = useMemo(() => (task ? getNextStep(task) : null), [task])
+  // From level 50 the step is typed into gaps instead of picked from tiles.
+  const typed = useMemo(
+    () => (task && currentStep && slot ? (typedAnswer(task, currentStep.answerTex, slot.level) as AnswerPart[] | null) : null),
+    [task, currentStep, slot]
+  )
 
   const resetStep = useCallback(() => {
     setSelected(null)
@@ -232,6 +244,13 @@ export function useMathFeed() {
     },
     [task, currentStep, locked, save, advance, rerender]
   )
+  const answerTyped = useCallback(
+    (entries: string[]) => {
+      if (!typed || !currentStep) return
+      answer(sameEntries(entries, gapValues(typed)) ? currentStep.answerId : TYPED_WRONG)
+    },
+    [typed, currentStep, answer]
+  )
 
   // On the home screen, badges that were never celebrated are shown one by one; only "Weiter" moves on.
   const dismissBadge = useCallback(() => {
@@ -250,6 +269,7 @@ export function useMathFeed() {
     task,
     slot,
     currentStep,
+    typed,
     locked,
     selected,
     appError,
@@ -257,6 +277,7 @@ export function useMathFeed() {
     startLevels: startLevels.current,
     startupError,
     answer,
+    answerTyped,
     advance,
     mathError,
     beginRun,

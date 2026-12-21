@@ -11,15 +11,17 @@ import { cn } from "@/lib/utils"
 export function MathlyHeader({
   title = t("appName"),
   start,
+  end,
   daily,
   className,
 }: {
   title?: string
   start?: ReactNode
+  end?: ReactNode
   daily: Daily
   className?: string
 }) {
-  return <AppHeader title={title} start={start} center={<DailyStats daily={daily} />} className={className} />
+  return <AppHeader title={title} start={start} center={<DailyStats daily={daily} />} end={end} className={className} />
 }
 
 // Today's correct/answered count and practice time.

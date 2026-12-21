@@ -1,53 +1,43 @@
-import { useEffect } from 'react';
+import "@/apps/music/music.css"
 
-import { audioEngine } from '@/apps/music/audio-engine';
-import { FreePlayView } from '@/apps/music/components/free-play-view';
-import { MusicalParameters } from '@/apps/music/components/musical-parameters';
-import { NoteButtons } from '@/apps/music/components/note-buttons';
-import { PianoRoll } from '@/apps/music/components/piano-roll';
-import { SaveLoadButtons } from '@/apps/music/components/save-load-buttons';
-import { TransportControls } from '@/apps/music/components/transport-controls';
-import { UkuleleRoll } from '@/apps/music/components/ukulele-roll';
-import { UndoRedoButtons } from '@/apps/music/components/undo-redo-buttons';
-import { t } from '@/apps/music/lib/i18n';
-import { useStore } from '@/apps/music/store';
-import { AppHeader } from '@/components/app-header';
-import { useDocumentMeta } from '@/hooks/use-document-meta';
+import { ChordPad } from "@/apps/music/components/chord-pad"
+import { Melody } from "@/apps/music/components/melody"
+import { Rhythm } from "@/apps/music/components/rhythm"
+import { InstrumentBar, TabBar } from "@/apps/music/components/toolbar"
+import { Transport } from "@/apps/music/components/transport"
+import { LooperProvider } from "@/apps/music/hooks/use-looper"
+import { t } from "@/apps/music/lib/i18n"
+import { useMusic } from "@/apps/music/store"
+import { AppHeader } from "@/components/app-header"
+import { useDocumentMeta } from "@/hooks/use-document-meta"
 
-/** Music improvisation: compose melody and chords in a piano roll, practise them on an ukulele roll, or play freely. */
+/** Music: a looper with a chord track, a melody track and a rhythm track. */
 export default function MusicApp() {
-  useDocumentMeta({ title: t('title'), description: t('description') });
-  const { isPracticeMode, isFreePlayMode } = useStore();
-
-  // The song stays in the store for the session; playback and the AudioContext end with the app.
-  useEffect(() => () => {
-    audioEngine.dispose();
-    useStore.setState({ isPlaying: false, currentBeat: 0 });
-  }, []);
+  useDocumentMeta({ title: t("title"), description: t("description") })
+  const tab = useMusic((s) => s.tab)
 
   return (
     <div className="app-surface flex flex-col bg-background pt-safe-top">
-      <AppHeader title={t('title')} />
-      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pb-safe-bottom">
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card p-3">
-          <TransportControls />
-          <MusicalParameters />
-          <UndoRedoButtons />
-          <SaveLoadButtons />
-        </div>
-        {isFreePlayMode ? (
-          <FreePlayView />
-        ) : isPracticeMode ? (
-          <UkuleleRoll />
-        ) : (
-          <>
-            <div className="rounded-lg border bg-card p-3">
-              <NoteButtons />
-            </div>
-            <PianoRoll />
-          </>
-        )}
-      </div>
+      <AppHeader title={t("title")} />
+      <LooperProvider>
+        <main className="mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col gap-3 px-4 pb-safe-bottom">
+          <Transport />
+          <TabBar />
+          {tab === "chords" && <ChordPad />}
+          {tab === "melody" && (
+            <>
+              <InstrumentBar track="melody" />
+              <Melody />
+            </>
+          )}
+          {tab === "rhythm" && (
+            <>
+              <InstrumentBar track="rhythm" />
+              <Rhythm />
+            </>
+          )}
+        </main>
+      </LooperProvider>
     </div>
-  );
+  )
 }

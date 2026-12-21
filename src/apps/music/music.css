@@ -1,0 +1,33 @@
+/* Chord functions take the site's series colours: tonic blue, subdominant teal, dominant orange. */
+.fn-T { --fn: var(--series-1); }
+.fn-S { --fn: var(--series-2); }
+.fn-D { --fn: var(--series-3); }
+
+/* A note or chord of the function: a tint with a coloured edge, text readable in light and dark. */
+.fn-tint {
+  background: color-mix(in srgb, var(--fn) 16%, var(--background));
+  border-color: var(--fn);
+  color: color-mix(in srgb, var(--fn) 60%, var(--foreground));
+}
+
+/* The chord's root: the full colour, darkened in light mode so white text stays readable. */
+.fn-solid {
+  background: color-mix(in srgb, var(--fn) 78%, black);
+  border-color: transparent;
+  color: white;
+}
+
+.dark .fn-solid {
+  background: var(--fn);
+  color: black;
+}
+
+/* The drum kit keeps its proportions and fits into whatever space is left. */
+.kit-stage {
+  container-type: size;
+}
+
+.kit {
+  width: min(100cqw, 100cqh * 358 / 444);
+  aspect-ratio: 358 / 444;
+}

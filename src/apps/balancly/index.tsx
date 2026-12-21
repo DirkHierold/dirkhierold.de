@@ -99,17 +99,9 @@ export default function BalanclyApp() {
           )
         }
         end={
-          <>
-            <Button variant="outline" size="icon" className="font-semibold" onClick={toggleView} aria-label={view === '2d' ? t('view3d') : t('view2d')}>
-              {view === '2d' ? '3D' : '2D'}
-            </Button>
-            {/* The arena's scores leave no room for it on a phone; there a run ends quickly anyway. */}
-            {playing && mode === 'parcours' && (
-              <Button variant="outline" size="icon" onClick={start} aria-label={t('restart')}>
-                <RotateCcw />
-              </Button>
-            )}
-          </>
+          <Button variant="outline" size="icon" className="font-semibold" onClick={toggleView} aria-label={view === '2d' ? t('view3d') : t('view2d')}>
+            {view === '2d' ? '3D' : '2D'}
+          </Button>
         }
       />
       <main className="relative min-h-0 flex-1">

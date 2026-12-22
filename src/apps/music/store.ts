@@ -3,25 +3,24 @@ import { createJSONStorage, persist } from "zustand/middleware"
 
 import type { Instrument } from "@/apps/music/lib/instruments"
 import {
-  BAR_OPTIONS, addChord, addHit, addNote, chordEventAt, clearTrack, emptyLoop, resize, undoTake,
-  type Bars, type Drum, type Loop, type NoteEvent, type Track,
+  BAR_OPTIONS, METERS, addChord, addHit, addNote, changeMeter, chordEventAt, clearTrack, emptyLoop, resize, undoTake,
+  type Bars, type Drum, type Loop, type Meter, type NoteEvent, type Track,
 } from "@/apps/music/lib/loop"
 import { transpose, type ChordIndex } from "@/apps/music/lib/theory"
 import { storageKey } from "@/lib/storage"
 
-export type Layout = "instrument" | "matrix"
-export const TEMPO_OPTIONS = [60, 70, 80, 90, 100, 110, 120, 130, 140] as const
+export const TEMPO_RANGE = { min: 60, max: 160 } as const
 
 interface MusicState {
   keyRoot: number
   tempo: number
   loop: Loop
   muted: Record<Track, boolean>
+  /** Loudness of each track, 0 to 1. */
+  volume: Record<Track, number>
   metronome: boolean
   tab: Track
   instrument: Instrument
-  melodyLayout: Layout
-  rhythmLayout: Layout
   /** The next recording pass gets this number. */
   take: number
   isPlaying: boolean
@@ -34,9 +33,10 @@ interface MusicState {
   setKey: (keyRoot: number) => void
   setTempo: (tempo: number) => void
   setBars: (bars: Bars) => void
+  setMeter: (meter: Meter) => void
+  setVolume: (track: Track, volume: number) => void
   setTab: (tab: Track) => void
   setInstrument: (instrument: Instrument) => void
-  setLayout: (track: "melody" | "rhythm", layout: Layout) => void
   toggleMetronome: () => void
   toggleMute: (track: Track) => void
   undoTake: (track: Track) => void
@@ -57,11 +57,10 @@ export const useMusic = create<MusicState>()(
       tempo: 90,
       loop: emptyLoop(4),
       muted: { chords: false, melody: false, rhythm: false },
+      volume: { chords: 0.8, melody: 0.8, rhythm: 0.8 },
       metronome: true,
       tab: "chords",
       instrument: "piano",
-      melodyLayout: "matrix",
-      rhythmLayout: "instrument",
       take: 1,
       isPlaying: false,
       isRecording: false,
@@ -72,11 +71,12 @@ export const useMusic = create<MusicState>()(
         keyRoot,
         loop: { ...s.loop, melody: s.loop.melody.map((n) => ({ ...n, midi: transpose(n.midi, s.keyRoot, keyRoot) })) },
       })),
-      setTempo: (tempo) => set({ tempo }),
+      setTempo: (tempo) => set({ tempo: Math.min(TEMPO_RANGE.max, Math.max(TEMPO_RANGE.min, Math.round(tempo))) }),
       setBars: (bars) => set((s) => ({ loop: resize(s.loop, bars) })),
+      setMeter: (meter) => set((s) => ({ loop: changeMeter(s.loop, meter) })),
+      setVolume: (track, volume) => set((s) => ({ volume: { ...s.volume, [track]: Math.min(1, Math.max(0, volume)) } })),
       setTab: (tab) => set({ tab }),
       setInstrument: (instrument) => set({ instrument }),
-      setLayout: (track, layout) => set(track === "melody" ? { melodyLayout: layout } : { rhythmLayout: layout }),
       toggleMetronome: () => set((s) => ({ metronome: !s.metronome })),
       toggleMute: (track) => set((s) => ({ muted: { ...s.muted, [track]: !s.muted[track] } })),
       undoTake: (track) => set((s) => ({ loop: undoTake(s.loop, track) })),
@@ -92,15 +92,23 @@ export const useMusic = create<MusicState>()(
     {
       name: storageKey("music", "looper"),
       storage: createJSONStorage(() => localStorage),
-      version: 1,
+      // Version 2: the melody is always the keyboard, the loop has a time signature, tracks have a volume.
+      version: 2,
+      migrate: (stored) => {
+        const { melodyLayout: _melody, rhythmLayout: _rhythm, ...rest } = (stored ?? {}) as Record<string, unknown>
+        return rest
+      },
       partialize: (s) => ({
-        keyRoot: s.keyRoot, tempo: s.tempo, loop: s.loop, muted: s.muted, metronome: s.metronome, tab: s.tab,
-        instrument: s.instrument, melodyLayout: s.melodyLayout, rhythmLayout: s.rhythmLayout, take: s.take,
+        keyRoot: s.keyRoot, tempo: s.tempo, loop: s.loop, muted: s.muted, volume: s.volume, metronome: s.metronome,
+        tab: s.tab, instrument: s.instrument, take: s.take,
       }),
       merge: (stored, current) => {
         const saved = (stored ?? {}) as Partial<MusicState>
-        const loop = saved.loop && BAR_OPTIONS.includes(saved.loop.bars) ? saved.loop : current.loop
-        return { ...current, ...saved, loop }
+        const savedLoop = saved.loop
+        const loop: Loop = savedLoop && BAR_OPTIONS.includes(savedLoop.bars)
+          ? { ...savedLoop, meter: METERS.includes(savedLoop.meter) ? savedLoop.meter : "4/4" }
+          : current.loop
+        return { ...current, ...saved, loop, volume: { ...current.volume, ...saved.volume } }
       },
     },
   ),

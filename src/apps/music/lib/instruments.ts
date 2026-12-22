@@ -36,31 +36,3 @@ export const DRUM_FILES = {
   kick: "kick", snare: "snare", hihatClosed: "hihat-closed", hihatOpen: "hihat-open", tomHigh: "tom-high",
   tomLow: "tom-low", floorTom: "tom-low", crash: "crash", ride: "ride",
 } as const
-
-/** Open strings, highest first as in a tab: guitar e B G D A E, ukulele A E C G (re-entrant G). */
-export const STRINGS: Record<"guitar" | "ukulele", number[]> = {
-  guitar: [64, 59, 55, 50, 45, 40],
-  ukulele: [69, 64, 60, 67],
-}
-
-/** The recorder sounds an octave above its written range c''–d''': C6 to D7, all semitones. */
-export const FLUTE_RANGE = { low: 84, high: 98 }
-
-/**
- * Fingerings of the German soprano recorder, one per semitone from C: thumb hole first, then holes 1–7;
- * 1 closed, 0 open, 2 half closed.
- */
-export const FLUTE_FINGERINGS: readonly string[] = [
-  "11111111", "11111112", "11111110", "11111120", "11111100", "11111000", "11110110", "11110000",
-  "11101100", "11100000", "11011000", "11000000", "10100000", "01100000", "00100000",
-]
-
-/** Kalimba tines from left to right: the lowest in the middle, rising alternately to both sides. */
-export const KALIMBA_ORDER = [7, 5, 3, 1, 0, 2, 4, 6]
-
-/** Major pentatonic of a key (degrees 1 2 3 5 6), eight tines from the root upwards. */
-export function kalimbaNotes(keyRoot: number): number[] {
-  const root = 60 + keyRoot - (keyRoot > 7 ? 12 : 0)
-  const steps = [0, 2, 4, 7, 9, 12, 14, 16]
-  return steps.map((step) => root + step)
-}

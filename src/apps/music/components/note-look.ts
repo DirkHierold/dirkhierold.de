@@ -2,7 +2,7 @@ import { CHORDS, chordPitchClasses, inScale, pitchClass, type ChordIndex } from 
 
 /**
  * The colours of a playable note: the sounding chord's root in its full function colour, its other
- * notes tinted, the rest of the key plain, notes outside the key muted. Same for every instrument.
+ * notes tinted, the rest of the key plain, notes outside the key muted.
  */
 export function noteLook(midi: number, keyRoot: number, chord: ChordIndex | null): string {
   if (chord !== null) {
@@ -16,6 +16,3 @@ export function noteLook(midi: number, keyRoot: number, chord: ChordIndex | null
     ? "border border-border bg-card text-foreground"
     : "border border-transparent bg-muted text-muted-foreground"
 }
-
-/** A pressed note grows a little, like the buttons of the free play before. */
-export const PRESSED = "scale-105 brightness-90 dark:brightness-125"

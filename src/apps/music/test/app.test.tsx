@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import MusicApp from '@/apps/music';
 import { t } from '@/apps/music/lib/i18n';
+import { t as siteT } from '@/lib/messages';
 import { useMusic } from '@/apps/music/store';
 import { ThemeProvider } from '@/components/theme-provider';
 
@@ -19,7 +20,8 @@ const engine = vi.hoisted(() => ({
   skipNext: vi.fn(),
   preload: vi.fn(),
   setTempo: vi.fn(),
-  setBars: vi.fn(),
+  setLength: vi.fn(),
+  setVolume: vi.fn(),
   dispose: vi.fn(),
 }));
 
@@ -63,13 +65,28 @@ describe('Music looper', () => {
     expect(engine.skipNext).toHaveBeenCalledWith('chords', 8, 4);
   });
 
-  it('switches the melody between the instrument and the matrix', async () => {
-    useMusic.setState({ tab: 'melody', instrument: 'guitar', melodyLayout: 'instrument' });
+  it('plays the melody on a keyboard of three octaves in the key, every note once', async () => {
+    useMusic.setState({ tab: 'melody', instrument: 'guitar' });
     renderApp();
-    expect(await screen.findAllByRole('button', { name: new RegExp(t('fret', { n: 6 })) })).toHaveLength(6);
-    fireEvent.click(screen.getByRole('radio', { name: t('layoutMatrix') }));
-    expect(useMusic.getState().melodyLayout).toBe('matrix');
-    expect(screen.getAllByRole('button', { name: /^C\d$/ }).length).toBeGreaterThan(0);
+    const keys = await screen.findAllByRole('button', { name: /^[A-H](is|es|#|b)?\d$/ });
+    const names = keys.map((key) => key.getAttribute('aria-label'));
+    expect(names).toHaveLength(36);
+    expect(new Set(names).size).toBe(36);
+    keyboardClick(screen.getByRole('button', { name: 'C4' }));
+    expect(engine.noteOn).toHaveBeenCalledWith('guitar', 60);
+  });
+
+  it('sets time signature, tempo and volume in the settings', async () => {
+    renderApp();
+    fireEvent.click(await screen.findByRole('button', { name: t('openSettings') }));
+    fireEvent.click(await screen.findByRole('radio', { name: '3/4' }));
+    expect(useMusic.getState().loop.meter).toBe('3/4');
+    expect(screen.getByText(t('tempo', { n: 90 }))).toBeInTheDocument();
+    expect(screen.getAllByRole('slider')).toHaveLength(4);
+    fireEvent.click(screen.getByRole('button', { name: `${t('mute')}: ${t('melody')}` }));
+    expect(useMusic.getState().muted.melody).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: siteT('back') }));
+    expect(await screen.findByRole('button', { name: t('record') })).toBeInTheDocument();
   });
 
   it('plays the drums of the rhythm track', async () => {

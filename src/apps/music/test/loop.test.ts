@@ -1,12 +1,32 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  addChord, addHit, addNote, chordEventAt, chordLength, emptyLoop, quantize, resize, totalSteps, undoTake,
+  addChord, addHit, addNote, changeMeter, chordEventAt, chordLength, emptyLoop, quantize, resize, totalSteps, undoTake,
 } from '@/apps/music/lib/loop';
 
 describe('the loop', () => {
-  it('has sixteen steps per bar', () => {
-    expect(totalSteps(4)).toBe(64);
+  it('has sixteen steps per bar in 4/4 and twelve in 3/4 and 6/8', () => {
+    expect(totalSteps({ bars: 4, meter: '4/4' })).toBe(64);
+    expect(totalSteps({ bars: 4, meter: '3/4' })).toBe(48);
+    expect(totalSteps({ bars: 2, meter: '6/8' })).toBe(24);
+  });
+
+  it('records chords on the beats of the time signature', () => {
+    let loop = addChord(emptyLoop(1, '6/8'), 2.4, 1, 1);
+    loop = addChord(loop, 3.1, 2, 1);
+    loop = addChord(loop, 10.2, 3, 1);
+    expect(loop.chords.map((c) => c.step)).toEqual([0, 6]);
+    expect(loop.chords[0].chord).toBe(3); // 10.2 rounds to step 12, the start of the next round
+  });
+
+  it('keeps each event in its bar when the time signature changes and cuts what no longer fits', () => {
+    let loop = addHit(emptyLoop(2), 4, 'snare', 1);
+    loop = addHit(loop, 14, 'kick', 1);
+    loop = addHit(loop, 20, 'snare', 1);
+    const waltz = changeMeter(loop, '3/4');
+    expect(waltz.meter).toBe('3/4');
+    expect(waltz.rhythm.map((h) => [h.step, h.drum])).toEqual([[4, 'snare'], [16, 'snare']]);
+    expect(resize(waltz, 4).rhythm.map((h) => h.step)).toEqual([4, 16, 28, 40]);
   });
 
   it('rounds to the grid and wraps at the end', () => {

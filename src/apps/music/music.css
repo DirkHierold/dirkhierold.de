@@ -21,13 +21,3 @@
   background: var(--fn);
   color: black;
 }
-
-/* The drum kit keeps its proportions and fits into whatever space is left. */
-.kit-stage {
-  container-type: size;
-}
-
-.kit {
-  width: min(100cqw, 100cqh * 358 / 444);
-  aspect-ratio: 358 / 444;
-}

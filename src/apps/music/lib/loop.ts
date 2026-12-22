@@ -4,11 +4,20 @@
  */
 import type { ChordIndex } from "@/apps/music/lib/theory"
 
-export const STEPS_PER_BEAT = 4
-export const BEATS_PER_BAR = 4
-export const STEPS_PER_BAR = STEPS_PER_BEAT * BEATS_PER_BAR
+/** A step is always a sixteenth note: four to a quarter. */
+export const STEPS_PER_QUARTER = 4
 export const BAR_OPTIONS = [1, 2, 4, 8] as const
 export type Bars = (typeof BAR_OPTIONS)[number]
+
+/** The time signatures: 4/4 and 3/4 count quarters, 6/8 two dotted quarters of six sixteenths each. */
+export const METERS = ["4/4", "3/4", "6/8"] as const
+export type Meter = (typeof METERS)[number]
+export const METER: Record<Meter, { beats: number; stepsPerBeat: number }> = {
+  "4/4": { beats: 4, stepsPerBeat: 4 },
+  "3/4": { beats: 3, stepsPerBeat: 4 },
+  "6/8": { beats: 2, stepsPerBeat: 6 },
+}
+export const stepsPerBar = (meter: Meter) => METER[meter].beats * METER[meter].stepsPerBeat
 
 export type Track = "chords" | "melody" | "rhythm"
 export const TRACKS: readonly Track[] = ["chords", "melody", "rhythm"]
@@ -23,14 +32,15 @@ export interface HitEvent { step: number; drum: Drum; take: number }
 
 export interface Loop {
   bars: Bars
+  meter: Meter
   chords: ChordEvent[]
   melody: NoteEvent[]
   rhythm: HitEvent[]
 }
 
-export const emptyLoop = (bars: Bars = 4): Loop => ({ bars, chords: [], melody: [], rhythm: [] })
+export const emptyLoop = (bars: Bars = 4, meter: Meter = "4/4"): Loop => ({ bars, meter, chords: [], melody: [], rhythm: [] })
 
-export const totalSteps = (bars: Bars) => bars * STEPS_PER_BAR
+export const totalSteps = ({ bars, meter }: Pick<Loop, "bars" | "meter">) => bars * stepsPerBar(meter)
 
 /** Rounds a position in steps to the nearest multiple of `grid`, wrapping at the end of the loop. */
 export function quantize(position: number, grid: number, total: number): number {
@@ -42,7 +52,7 @@ const byStep = <T extends { step: number }>(events: T[]) => [...events].sort((a,
 
 /** A chord starts on a beat and replaces a chord that started on the same beat. */
 export function addChord(loop: Loop, position: number, chord: ChordIndex, take: number): Loop {
-  const step = quantize(position, STEPS_PER_BEAT, totalSteps(loop.bars))
+  const step = quantize(position, METER[loop.meter].stepsPerBeat, totalSteps(loop))
   return { ...loop, chords: byStep([...loop.chords.filter((c) => c.step !== step), { step, chord, take }]) }
 }
 
@@ -52,7 +62,7 @@ export function addNote(loop: Loop, note: NoteEvent): Loop {
 }
 
 export function addHit(loop: Loop, position: number, drum: Drum, take: number): Loop {
-  const step = quantize(position, 1, totalSteps(loop.bars))
+  const step = quantize(position, 1, totalSteps(loop))
   return { ...loop, rhythm: byStep([...loop.rhythm.filter((h) => h.step !== step || h.drum !== drum), { step, drum, take }]) }
 }
 
@@ -82,13 +92,22 @@ export const clearTrack = (loop: Loop, track: Track): Loop => ({ ...loop, [track
 
 /** A longer loop repeats what was played; a shorter one keeps only its first bars. */
 export function resize(loop: Loop, bars: Bars): Loop {
-  const oldTotal = totalSteps(loop.bars)
-  const newTotal = totalSteps(bars)
+  const oldTotal = totalSteps(loop)
+  const newTotal = totalSteps({ bars, meter: loop.meter })
   const fit = <T extends { step: number }>(events: T[]): T[] => {
     if (newTotal <= oldTotal) return events.filter((e) => e.step < newTotal)
     const copies: T[] = []
     for (let offset = 0; offset < newTotal; offset += oldTotal) copies.push(...events.map((e) => ({ ...e, step: e.step + offset })))
     return copies
   }
-  return { bars, chords: fit(loop.chords), melody: fit(loop.melody), rhythm: fit(loop.rhythm) }
+  return { ...loop, bars, chords: fit(loop.chords), melody: fit(loop.melody), rhythm: fit(loop.rhythm) }
+}
+
+/** A new time signature keeps every bar and the place of each event in its bar; what no longer fits is cut. */
+export function changeMeter(loop: Loop, meter: Meter): Loop {
+  const from = stepsPerBar(loop.meter)
+  const to = stepsPerBar(meter)
+  const fit = <T extends { step: number }>(events: T[]): T[] =>
+    events.filter((e) => e.step % from < to).map((e) => ({ ...e, step: Math.floor(e.step / from) * to + (e.step % from) }))
+  return { ...loop, meter, chords: fit(loop.chords), melody: fit(loop.melody), rhythm: fit(loop.rhythm) }
 }

@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react"
 
 import { LoopEngine } from "@/apps/music/lib/engine"
-import { STEPS_PER_BEAT, quantize, totalSteps, type Drum, type Track } from "@/apps/music/lib/loop"
+import { METER, TRACKS, quantize, totalSteps, type Drum, type Track } from "@/apps/music/lib/loop"
 import type { ChordIndex } from "@/apps/music/lib/theory"
 import { useMusic } from "@/apps/music/store"
 
@@ -26,7 +26,7 @@ export class Looper {
     const state = useMusic.getState()
     const position = this.engine.position()
     if (!state.isRecording || position === null) return null
-    const total = totalSteps(state.loop.bars)
+    const total = totalSteps(state.loop)
     const step = quantize(position, grid, total)
     // Rounded forward: the scheduler reaches that step in a moment, but the note sounds already.
     if (step !== Math.floor(position) % total) this.engine.skipNext(track, step, detail)
@@ -37,7 +37,7 @@ export class Looper {
     this.engine.chordOn(chord)
     const state = useMusic.getState()
     state.playedChord(chord)
-    const at = this.recordStep("chords", STEPS_PER_BEAT, chord)
+    const at = this.recordStep("chords", METER[state.loop.meter].stepsPerBeat, chord)
     if (at) state.recordChord(at.position, chord)
   }
 
@@ -58,7 +58,7 @@ export class Looper {
     this.held.delete(midi)
     const end = this.engine.position()
     if (start === undefined || end === null || !state.isRecording) return
-    const total = totalSteps(state.loop.bars)
+    const total = totalSteps(state.loop)
     const length = Math.max(1, Math.round((end - start + total) % total))
     state.recordNote({ step: quantize(start, 1, total), length, midi })
   }
@@ -102,11 +102,12 @@ export class Looper {
 
 const LooperContext = createContext<Looper | null>(null)
 
-/** Owns the looper for the app's lifetime and keeps its tempo, length and samples in step with the store. */
+/** Owns the looper for the app's lifetime and keeps its tempo, length, volumes and samples in step with the store. */
 export function LooperProvider({ children }: { children: ReactNode }) {
   const [looper, setLooper] = useState<Looper | null>(null)
   const tempo = useMusic((s) => s.tempo)
-  const bars = useMusic((s) => s.loop.bars)
+  const length = useMusic((s) => totalSteps(s.loop))
+  const volume = useMusic((s) => s.volume)
   const instrument = useMusic((s) => s.instrument)
 
   // Created in an effect, so its AudioContext is closed exactly once per mount.
@@ -116,7 +117,10 @@ export function LooperProvider({ children }: { children: ReactNode }) {
     return () => created.dispose()
   }, [])
   useEffect(() => looper?.engine.setTempo(tempo), [looper, tempo])
-  useEffect(() => looper?.engine.setBars(bars), [looper, bars])
+  useEffect(() => looper?.engine.setLength(length), [looper, length])
+  useEffect(() => {
+    for (const track of TRACKS) looper?.engine.setVolume(track, volume[track])
+  }, [looper, volume])
   useEffect(() => {
     looper?.engine.preload(instrument)
     looper?.engine.preload("drums")

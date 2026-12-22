@@ -12,7 +12,7 @@ const FLAT_NAMES = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", 
 /** Keys written with flats: F, Bb, Eb, Ab, Db. */
 const FLAT_KEYS = new Set([5, 10, 3, 8, 1])
 
-const MAJOR_STEPS = [0, 2, 4, 5, 7, 9, 11]
+export const MAJOR_STEPS = [0, 2, 4, 5, 7, 9, 11]
 
 export const pitchClass = (midi: number) => ((midi % 12) + 12) % 12
 

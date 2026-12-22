@@ -18,12 +18,14 @@ const entryTex = (entry: string) => entry.replace(",", "{,}")
 
 /**
  * The answer's structure with its numbers as gaps; tap a gap or press → to move on.
- * After a wrong answer every gap shows its right number: green where it was right, red where it was not.
+ * After a wrong answer the gaps keep the typed numbers (green where right, red where not) and the keypad
+ * makes room for a card with the right answer and the explanation, so both can be compared.
  */
 export function GapInput({
   parts,
   locked,
   correct,
+  explanation,
   onSubmit,
   onError,
   className,
@@ -32,6 +34,8 @@ export function GapInput({
   className?: string
   locked: boolean
   correct: boolean
+  /** The rule shown on the solution card after a wrong answer. */
+  explanation?: string
   onSubmit: (entries: string[]) => void
   onError: (error: Error) => void
 }) {
@@ -39,6 +43,7 @@ export function GapInput({
   const [input, setInput] = useState({ entries: values.map(() => ""), active: 0 })
   const rootRef = useRef<HTMLDivElement>(null)
   const complete = entriesComplete(input.entries) as boolean
+  const missed = locked && !correct
 
   let gap = 0
   const tex = parts
@@ -48,14 +53,15 @@ export function GapInput({
       const entry = input.entries[index]
       if (locked) {
         const state = correct || entry === values[index] ? "is-right" : "is-wrong"
-        return `\\htmlClass{mathly-gap ${state}}{${entryTex(values[index])}}`
+        return `\\htmlClass{mathly-gap ${state}}{${entryTex(entry)}}`
       }
       const active = index === input.active ? " is-active" : ""
       return `\\htmlClass{mathly-gap gap-${index}${active}}{${entry ? entryTex(entry) : "\\phantom{0}"}}`
     })
     .join("")
+  const solutionTex = parts.map((part) => ("tex" in part ? part.tex : entryTex(part.gap))).join("")
 
-  useMathFit(rootRef, true, [tex], onError)
+  useMathFit(rootRef, true, [tex, missed], onError)
 
   const press = useCallback(
     (key: Key) => {
@@ -100,6 +106,23 @@ export function GapInput({
       >
         <MathBlock tex={tex} kind="task" onError={onError} trust />
       </div>
+      {missed ? (
+        <div
+          role="status"
+          className="flex min-h-0 flex-col items-center justify-center gap-2 rounded-2xl border border-success/40 bg-success/10 px-4 py-3 text-center"
+        >
+          <span className="text-xs font-semibold tracking-wide text-success uppercase">{t("typedSolution")}</span>
+          <div className="relative h-20 min-h-0 w-full shrink text-success">
+            <MathBlock tex={solutionTex} kind="task" onError={onError} />
+          </div>
+          {explanation && (
+            <>
+              <span className="w-3/5 border-t border-success/30" aria-hidden="true" />
+              <p className="line-clamp-3 text-sm leading-snug font-medium sm:text-base">{explanation}</p>
+            </>
+          )}
+        </div>
+      ) : (
       <div className="grid min-h-0 grid-cols-4 grid-rows-4 gap-1.5">
         {KEYS.map((key) => (
           <Button
@@ -114,6 +137,7 @@ export function GapInput({
           </Button>
         ))}
       </div>
+      )}
     </div>
   )
 }

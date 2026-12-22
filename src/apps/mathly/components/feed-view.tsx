@@ -93,8 +93,11 @@ export function FeedView({ feed }: { feed: Feed }) {
           answeredWrong ? "font-medium text-destructive" : "text-muted-foreground"
         )}
       >
-        {/* Only the instruction stands between task and answers; a wrong answer's explanation replaces it. */}
-        <span className="line-clamp-2">{answeredWrong ? explanation && t(explanation) : instruction}</span>
+        {/* Only the instruction stands between task and answers; a wrong answer's explanation replaces it.
+            Typed answers show the explanation on the solution card instead and label the typed answer here. */}
+        <span className="line-clamp-2">
+          {answeredWrong ? (typed ? t("typedYours") : explanation && t(explanation)) : instruction}
+        </span>
       </p>
 
       {typed ? (
@@ -103,6 +106,7 @@ export function FeedView({ feed }: { feed: Feed }) {
           parts={typed}
           locked={locked}
           correct={selected === currentStep.answerId}
+          explanation={explanation && t(explanation)}
           onSubmit={answerTyped}
           onError={mathError}
           className="short:col-start-2 short:row-start-3"

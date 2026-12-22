@@ -7,7 +7,6 @@ import {
 } from "@/game/math"
 import { gamePalette } from "@/game/palette"
 import { drawBlock, drawEnemy, drawPlayer, drawTarget, lookAt, type Character } from "@/game/shapes"
-import { Sound, type Voice } from "@/game/sound"
 
 export type Progress = { level: number; deaths: number }
 
@@ -26,9 +25,6 @@ const ENEMY_SPEED = 250
 const MAX_STEP = PLAYER_SIZE / 4
 /** Seconds the picture shakes before the level (re)starts. */
 const RESTART_TIME = 0.1
-
-const MUSIC = "/game-assets/audios/anomaly.mp3"
-const MUSIC_VOLUME = 0.2
 
 const DIRECTIONS: Record<Direction, { vx: number; vy: number }> = {
   left: { vx: -ENEMY_SPEED, vy: 0 },
@@ -61,8 +57,6 @@ export class Game {
   private events: GameEvents
   private control: DragControl
   private loop = new GameLoop((deltaTime) => this.update(deltaTime))
-  private sound = new Sound()
-  private music: Voice | null = null
   private levelIndex = 0
   private deaths = 0
   private level!: Level
@@ -97,18 +91,9 @@ export class Game {
     this.draw()
   }
 
-  /** Call from a tap handler. The music continues where it was paused. */
-  setMusic(on: boolean): void {
-    this.sound.setPaused(!on)
-    if (!on || this.music) return
-    this.sound.unlock()
-    this.music = this.sound.play(MUSIC, { volume: MUSIC_VOLUME, loop: true })
-  }
-
   dispose(): void {
     this.loop.stop()
     this.control.dispose()
-    this.sound.dispose()
     this.field.dispose()
   }
 

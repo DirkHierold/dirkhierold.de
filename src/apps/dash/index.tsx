@@ -6,6 +6,7 @@ import { t } from "@/apps/dash/lib/i18n"
 import { meta } from "@/apps/dash/meta"
 import { GameOverlay, type GameScreen } from "@/components/game-overlay"
 import { GameStat, GameStats, GameView, MusicButton, useGame } from "@/game/game-view"
+import { useGameMusic } from "@/game/music"
 
 type Status = "ready" | "playing" | "won"
 
@@ -30,19 +31,22 @@ const won = (attempts: number): GameScreen => ({
 export default function DashApp() {
   const [status, setStatus] = useState<Status>("ready")
   const [attempt, setAttempt] = useState(1)
-  const [musicOn, setMusicOn] = useState(false)
+  const music = useGameMusic()
   const { canvasRef, gameRef } = useGame(
-    (canvas) => new Game(canvas, { onAttempt: setAttempt, onWin: () => setStatus("won") })
+    (canvas) =>
+      new Game(canvas, {
+        // The music starts over with every attempt.
+        onAttempt: (n) => {
+          setAttempt(n)
+          music.play()
+        },
+        onWin: () => setStatus("won"),
+      })
   )
 
   const start = () => {
     gameRef.current?.start()
     setStatus("playing")
-  }
-
-  const toggleMusic = () => {
-    gameRef.current?.setMusic(!musicOn)
-    setMusicOn(!musicOn)
   }
 
   return (
@@ -54,7 +58,7 @@ export default function DashApp() {
           <GameStat icon={Repeat} label={t("attempt", { n: attempt })}>{attempt}</GameStat>
         </GameStats>
       }
-      end={<MusicButton on={musicOn} onToggle={toggleMusic} />}
+      end={<MusicButton {...music} />}
     >
       {status !== "playing" && <GameOverlay screen={status === "ready" ? READY : won(attempt)} onAction={start} />}
     </GameView>

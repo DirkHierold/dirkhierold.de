@@ -97,6 +97,11 @@ export class Game {
     this.loop.start()
   }
 
+  /** Mutes or unmutes music and effects; the music continues where it was muted. */
+  setSoundOn(on: boolean): void {
+    this.sound.setPaused(!on)
+  }
+
   dispose(): void {
     this.stop()
     this.sound.dispose()

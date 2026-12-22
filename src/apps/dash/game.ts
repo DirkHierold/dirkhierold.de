@@ -3,15 +3,12 @@ import { Field } from "@/game/field"
 import { GameLoop } from "@/game/loop"
 import { Particles } from "@/game/particles"
 import { drawBlock, drawPlayer, drawSpike } from "@/game/shapes"
-import { Sound, type Voice } from "@/game/sound"
 
 type GameEvents = {
   onAttempt: (attempt: number) => void
   onWin: () => void
 }
 
-const MUSIC = "/game-assets/audios/anomaly.mp3"
-const MUSIC_VOLUME = 0.04
 /** Seconds between the explosion and the next attempt. */
 const RESTART_TIME = 0.7
 
@@ -21,9 +18,6 @@ export class Game {
   private events: GameEvents
   private loop = new GameLoop((deltaTime) => this.update(deltaTime))
   private particles = new Particles()
-  private sound = new Sound()
-  private music: Voice | null = null
-  private musicOn = false
   private run = new Run()
   private attempt = 0
   private restartTime = 0
@@ -43,15 +37,8 @@ export class Game {
     this.loop.start()
   }
 
-  /** Call from a tap handler. */
-  setMusic(on: boolean): void {
-    this.musicOn = on
-    this.playMusic()
-  }
-
   dispose(): void {
     this.stop()
-    this.sound.dispose()
     this.field.dispose()
   }
 
@@ -59,15 +46,6 @@ export class Game {
     this.loop.stop()
     this.field.surface.removeEventListener("pointerdown", this.onPointerDown)
     window.removeEventListener("keydown", this.onKeyDown)
-  }
-
-  /** The music starts over with every attempt. */
-  private playMusic(): void {
-    this.music?.stop()
-    this.music = null
-    if (!this.musicOn) return
-    this.sound.unlock()
-    this.music = this.sound.play(MUSIC, { volume: MUSIC_VOLUME, loop: true })
   }
 
   private onPointerDown = (): void => this.run.jump()
@@ -81,7 +59,6 @@ export class Game {
     this.events.onAttempt(this.attempt)
     this.run = new Run()
     this.particles.clear()
-    this.playMusic()
   }
 
   private update(deltaTime: number): void {

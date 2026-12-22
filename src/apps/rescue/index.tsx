@@ -7,6 +7,7 @@ import { t } from "@/apps/rescue/lib/i18n"
 import { meta } from "@/apps/rescue/meta"
 import { GameOverlay, type GameScreen } from "@/components/game-overlay"
 import { GameStat, GameStats, GameView, MusicButton, useGame } from "@/game/game-view"
+import { useGameMusic } from "@/game/music"
 
 type Status = "ready" | "playing" | "won"
 
@@ -31,12 +32,13 @@ const won = (deaths: number): GameScreen => ({
 export default function RescueApp() {
   const [status, setStatus] = useState<Status>("ready")
   const [progress, setProgress] = useState<Progress>({ level: 1, deaths: 0 })
-  const [musicOn, setMusicOn] = useState(false)
+  const music = useGameMusic()
   const { canvasRef, gameRef } = useGame(
     (canvas) => new Game(canvas, { onProgress: setProgress, onWin: () => setStatus("won") })
   )
 
   const start = () => {
+    music.play()
     gameRef.current?.start()
     setStatus("playing")
   }
@@ -44,11 +46,6 @@ export default function RescueApp() {
   const backToMenu = () => {
     gameRef.current?.reset()
     setStatus("ready")
-  }
-
-  const toggleMusic = () => {
-    gameRef.current?.setMusic(!musicOn)
-    setMusicOn(!musicOn)
   }
 
   return (
@@ -65,7 +62,7 @@ export default function RescueApp() {
           <GameStat icon={Skull} label={t("deaths", { n: progress.deaths })}>{progress.deaths}</GameStat>
         </GameStats>
       }
-      end={<MusicButton on={musicOn} onToggle={toggleMusic} />}
+      end={<MusicButton {...music} />}
     >
       {status !== "playing" && (
         <GameOverlay screen={status === "ready" ? READY : won(progress.deaths)} onAction={start} />

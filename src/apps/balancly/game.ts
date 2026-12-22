@@ -11,7 +11,6 @@ import { LevelScene } from '@/apps/balancly/level';
 import { LEVELS, type Mode } from '@/apps/balancly/levels';
 import { Marble } from '@/apps/balancly/marble';
 import { PhysicsWorld } from '@/apps/balancly/physics';
-import { RollingSound } from '@/apps/balancly/rolling-sound';
 import { judge, nextTarget } from '@/apps/balancly/rules';
 
 export type GameStatus = 'ready' | 'playing' | 'won' | 'lost';
@@ -53,7 +52,6 @@ export class Game {
   private marble: Marble;
   private enemies: Enemies;
   private controls = new GyroControls();
-  private sound = new RollingSound();
   private status: GameStatus = 'ready';
   private score = 0;
   private elapsed = 0;
@@ -119,11 +117,10 @@ export class Game {
 
   /**
    * Starts (or restarts) a run from the spawn point.
-   * Call from a tap handler: it asks for gyroscope permission and unlocks audio on iOS.
+   * Call from a tap handler: it asks for gyroscope permission on iOS.
    */
   async start(): Promise<void> {
-    // Orientation permission first: iOS allows only one permission dialog per tap.
-    await Promise.all([this.controls.requestPermission(), this.sound.unlock()]);
+    await this.controls.requestPermission();
     this.controls.recalibrate();
     void this.requestWakeLock();
     this.reset();
@@ -138,7 +135,6 @@ export class Game {
     void this.wakeLock?.release();
     this.wakeLock = null;
     this.controls.dispose();
-    this.sound.dispose();
     this.level.dispose();
     this.enemies.dispose();
     this.marble.dispose();
@@ -198,7 +194,6 @@ export class Game {
     this.physicsWorld.step(deltaTime);
     this.marble.update();
     if (level.field) this.enemies.update(level.field, deltaTime);
-    this.sound.update(this.marble.getSpeed(), this.marble.isGrounded());
 
     const position = this.marble.getPosition();
     const verdict = judge(level, position, this.level.ring, this.enemies.all);
@@ -226,7 +221,6 @@ export class Game {
   private setStatus(status: GameStatus): void {
     if (this.status === status) return;
     this.status = status;
-    if (status !== 'playing') this.sound.mute();
     this.events.onStatus(status);
   }
 

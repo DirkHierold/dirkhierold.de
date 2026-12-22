@@ -10,7 +10,8 @@ import { AppHeader } from '@/components/app-header';
 import { GameOverlay, TiltControlHints, type GameScreen } from '@/components/game-overlay';
 import { Button } from '@/components/ui/button';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
-import { GameStat, GameStats } from '@/game/game-view';
+import { GameStat, GameStats, MusicButton } from '@/game/game-view';
+import { useGameMusic } from '@/game/music';
 import { useDocumentMeta } from '@/hooks/use-document-meta';
 import { storageKey } from '@/lib/storage';
 
@@ -55,6 +56,7 @@ export default function BalanclyApp() {
   const [scores, setScores] = useState<Scores>({ score: 0, best: 0 });
   const [mode, setMode] = useState<Mode>(() => stored(MODE_KEY, MODES));
   const [view, setView] = useState<View>(() => stored(VIEW_KEY, VIEWS));
+  const music = useGameMusic();
 
   useEffect(() => {
     const container = containerRef.current;
@@ -83,7 +85,10 @@ export default function BalanclyApp() {
     gameRef.current?.setView(next);
   };
 
-  const start = () => void gameRef.current?.start();
+  const start = () => {
+    music.play();
+    void gameRef.current?.start();
+  };
   const playing = status === 'playing';
 
   return (
@@ -99,9 +104,12 @@ export default function BalanclyApp() {
           )
         }
         end={
-          <Button variant="outline" size="icon" className="font-semibold" onClick={toggleView} aria-label={view === '2d' ? t('view3d') : t('view2d')}>
-            {view === '2d' ? '3D' : '2D'}
-          </Button>
+          <>
+            <MusicButton {...music} />
+            <Button variant="outline" size="icon" className="font-semibold" onClick={toggleView} aria-label={view === '2d' ? t('view3d') : t('view2d')}>
+              {view === '2d' ? '3D' : '2D'}
+            </Button>
+          </>
         }
       />
       <main className="relative min-h-0 flex-1">

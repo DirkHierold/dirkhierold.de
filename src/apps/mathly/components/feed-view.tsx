@@ -40,7 +40,7 @@ export function FeedView({ feed }: { feed: Feed }) {
   return (
     <section
       ref={practiceRef}
-      className="relative grid h-full min-h-0 grid-rows-[auto_minmax(0,1fr)_auto_minmax(0,1fr)_auto] gap-2 px-4 pt-0 pb-3 short:grid-cols-2 short:grid-rows-[auto_auto_minmax(0,1fr)_auto] short:gap-x-4"
+      className="relative grid h-full min-h-0 grid-rows-[auto_minmax(0,1fr)_auto_minmax(min-content,1fr)_auto] gap-2 px-4 pt-0 pb-3 short:grid-cols-2 short:grid-rows-[auto_auto_minmax(0,1fr)_auto] short:gap-x-4"
     >
       <MathlyHeader
         className="px-0 short:col-span-2"

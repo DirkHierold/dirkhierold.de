@@ -94,7 +94,7 @@ export function GapInput({
   }
 
   return (
-    <div ref={rootRef} className={cn("grid min-h-0 grid-rows-[minmax(2.75rem,1fr)_minmax(0,4fr)] gap-2", className)}>
+    <div ref={rootRef} className={cn("grid min-h-0 grid-rows-[minmax(2.75rem,1fr)_minmax(11.25rem,4fr)] gap-2 short:grid-rows-[minmax(2.5rem,1fr)_minmax(0,4fr)]", className)}>
       <div
         className={cn(
           "relative min-h-0 rounded-xl border px-3 py-1.5",
@@ -131,7 +131,7 @@ export function GapInput({
             disabled={locked || (key === "ok" && !complete)}
             onClick={() => press(key)}
             aria-label={key === "back" ? t("keyBack") : key === "next" ? t("keyNext") : key === "ok" ? t("keyOk") : key === "-" ? t("keyMinus") : undefined}
-            className={cn("h-full min-h-10 rounded-xl text-lg font-semibold tabular-nums", key === "ok" && "col-span-2")}
+            className={cn("h-full min-h-0 rounded-xl text-lg font-semibold tabular-nums", key === "ok" && "col-span-2")}
           >
             {key === "back" ? <Delete className="size-5" aria-hidden="true" /> : key === "next" ? <ArrowRight className="size-5" aria-hidden="true" /> : key === "ok" ? t("keyOk") : key === "," ? DECIMAL_SIGN : key === "-" ? "−" : key}
           </Button>

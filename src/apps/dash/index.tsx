@@ -1,4 +1,4 @@
-import { Play, RotateCcw, Repeat, Trophy } from "lucide-react"
+import { Flag, Play, RotateCcw, Repeat, Trophy } from "lucide-react"
 import { useState } from "react"
 
 import { Game } from "@/apps/dash/game"
@@ -31,6 +31,7 @@ const won = (attempts: number): GameScreen => ({
 export default function DashApp() {
   const [status, setStatus] = useState<Status>("ready")
   const [attempt, setAttempt] = useState(1)
+  const [progress, setProgress] = useState(0)
   const music = useGameMusic()
   const { canvasRef, gameRef } = useGame(
     (canvas) =>
@@ -40,6 +41,7 @@ export default function DashApp() {
           setAttempt(n)
           music.play()
         },
+        onProgress: setProgress,
         onWin: () => setStatus("won"),
       })
   )
@@ -56,6 +58,7 @@ export default function DashApp() {
       center={
         <GameStats>
           <GameStat icon={Repeat} label={t("attempt", { n: attempt })}>{attempt}</GameStat>
+          <GameStat icon={Flag} label={t("progress", { n: progress })}>{progress} %</GameStat>
         </GameStats>
       }
       end={<MusicButton {...music} />}

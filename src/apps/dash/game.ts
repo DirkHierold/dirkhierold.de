@@ -6,6 +6,8 @@ import { drawBlock, drawPlayer, drawSpike } from "@/game/shapes"
 
 type GameEvents = {
   onAttempt: (attempt: number) => void
+  /** Whole percent of the course, reported when it changes. */
+  onProgress: (percent: number) => void
   onWin: () => void
 }
 
@@ -28,6 +30,7 @@ export class Game {
   private run = new Run()
   private attempt = 0
   private restartTime = 0
+  private percent = 0
   /** Turn of the player in radians. */
   private spin = 0
   private wasGrounded = true
@@ -72,6 +75,7 @@ export class Game {
     this.events.onAttempt(this.attempt)
     this.run = new Run()
     this.particles.clear()
+    this.reportProgress()
     this.spin = 0
     this.wasGrounded = true
     this.bounceTime = Infinity
@@ -86,6 +90,7 @@ export class Game {
     } else {
       const outcome = run.update(deltaTime)
       this.animate(deltaTime)
+      this.reportProgress()
       const { x, y } = run.player
       particles.trail({ x: x - 10, y: y + PLAYER_SIZE / 2 }, deltaTime)
       if (outcome === "crashed") {
@@ -97,6 +102,13 @@ export class Game {
       }
     }
     this.draw()
+  }
+
+  private reportProgress(): void {
+    const percent = Math.floor(this.run.progress * 100)
+    if (percent === this.percent && this.run.scrolled > 0) return
+    this.percent = percent
+    this.events.onProgress(percent)
   }
 
   /** Spins the player in the air and lets it bounce on take-off and landing. */

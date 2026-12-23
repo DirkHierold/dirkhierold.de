@@ -106,6 +106,16 @@ describe("Run", () => {
     expect(run.outcome).toBe("running")
     expect(run.y).toBe(FLOOR - CELL)
   })
+
+  it("counts the progress from 0 to 1 when the goal comes into view", () => {
+    const run = new Run(buildCourse([["          "]]))
+    expect(run.progress).toBe(0)
+    playUntil(run, 400)
+    expect(run.progress).toBeCloseTo(400 / (10 * CELL + FIELD.width), 1)
+    playUntil(run, Infinity)
+    expect(run.outcome).toBe("finished")
+    expect(run.progress).toBe(1)
+  })
 })
 
 describe("buildCourse", () => {

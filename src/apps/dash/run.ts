@@ -83,6 +83,11 @@ export class Run {
     return { x: PLAYER_X + this.scrolled, y: this.y, width: PLAYER_SIZE, height: PLAYER_SIZE }
   }
 
+  /** Share of the course behind the player, from 0 to 1 (1 when the goal comes into view). */
+  get progress(): number {
+    return Math.min(1, this.scrolled / (this.course.goalX - FIELD.width))
+  }
+
   /** True while the player stands on the floor or a block. */
   get grounded(): boolean {
     return this.onFloor

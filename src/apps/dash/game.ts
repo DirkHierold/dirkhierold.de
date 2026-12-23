@@ -1,4 +1,4 @@
-import { FIELD, PLAYER_SIZE, Run } from "@/apps/dash/run"
+import { FIELD, JUMP_TIME, PLAYER_SIZE, Run } from "@/apps/dash/run"
 import { Field } from "@/game/field"
 import { GameLoop } from "@/game/loop"
 import { Particles } from "@/game/particles"
@@ -11,6 +11,13 @@ type GameEvents = {
 
 /** Seconds between the explosion and the next attempt. */
 const RESTART_TIME = 0.7
+const QUARTER_TURN = Math.PI / 2
+/** In the air the player turns forwards: half a turn per jump on flat ground. */
+const SPIN_SPEED = Math.PI / JUMP_TIME
+/** How fast the player settles on the nearest side after landing (per second). */
+const SETTLE_RATE = 18
+/** Squash on landing, stretch on take-off: strength, decay (per second) and wobble (radians per second). */
+const BOUNCE = { strength: 0.3, decay: 7, wobble: 24 }
 
 /** Jump over spikes and onto blocks while the level scrolls by; a crash starts the next attempt. */
 export class Game {
@@ -21,6 +28,12 @@ export class Game {
   private run = new Run()
   private attempt = 0
   private restartTime = 0
+  /** Turn of the player in radians. */
+  private spin = 0
+  private wasGrounded = true
+  /** Seconds since the last take-off or landing, and +1 for a squash, -1 for a stretch. */
+  private bounceTime = Infinity
+  private bounceSign = 1
 
   constructor(canvas: HTMLCanvasElement, events: GameEvents) {
     this.events = events
@@ -59,6 +72,9 @@ export class Game {
     this.events.onAttempt(this.attempt)
     this.run = new Run()
     this.particles.clear()
+    this.spin = 0
+    this.wasGrounded = true
+    this.bounceTime = Infinity
   }
 
   private update(deltaTime: number): void {
@@ -69,6 +85,7 @@ export class Game {
       if (this.restartTime <= 0) this.nextAttempt()
     } else {
       const outcome = run.update(deltaTime)
+      this.animate(deltaTime)
       const { x, y } = run.player
       particles.trail({ x: x - 10, y: y + PLAYER_SIZE / 2 }, deltaTime)
       if (outcome === "crashed") {
@@ -82,16 +99,51 @@ export class Game {
     this.draw()
   }
 
+  /** Spins the player in the air and lets it bounce on take-off and landing. */
+  private animate(deltaTime: number): void {
+    const { grounded } = this.run
+    if (grounded !== this.wasGrounded) {
+      this.bounceTime = 0
+      this.bounceSign = grounded ? 1 : -1
+      this.wasGrounded = grounded
+    }
+    this.bounceTime += deltaTime
+    if (grounded) {
+      const side = Math.round(this.spin / QUARTER_TURN) * QUARTER_TURN
+      this.spin += (side - this.spin) * Math.min(1, SETTLE_RATE * deltaTime)
+    } else {
+      this.spin += SPIN_SPEED * deltaTime
+    }
+  }
+
   private draw(): void {
     const { ctx } = this.field
+    const { run } = this
     this.field.begin()
-    for (const obstacle of this.run.visible) {
+    ctx.save()
+    ctx.translate(-run.scrolled, 0)
+    for (const obstacle of run.visible) {
       if (obstacle.type === "platform") drawBlock(ctx, obstacle)
       else drawSpike(ctx, obstacle, obstacle.type === "spike-up")
     }
+    ctx.restore()
     this.particles.draw(ctx)
-    if (this.run.outcome === "crashed") return
+    if (run.outcome !== "crashed") this.drawPlayer()
+  }
+
+  /** Squashed or stretched from its bottom edge, turned around its centre. */
+  private drawPlayer(): void {
+    const { ctx } = this.field
     const { x, y } = this.run.player
-    drawPlayer(ctx, { x: x + PLAYER_SIZE / 2, y: y + PLAYER_SIZE / 2, size: PLAYER_SIZE, flip: false })
+    const { strength, decay, wobble } = BOUNCE
+    const t = this.bounceTime
+    const squash = this.bounceSign * strength * Math.exp(-decay * t) * Math.cos(wobble * t)
+    ctx.save()
+    ctx.translate(x + PLAYER_SIZE / 2, y + PLAYER_SIZE)
+    ctx.scale(1 + squash, 1 - squash)
+    ctx.translate(0, -PLAYER_SIZE / 2)
+    ctx.rotate(this.spin)
+    drawPlayer(ctx, { x: 0, y: 0, size: PLAYER_SIZE, flip: false })
+    ctx.restore()
   }
 }

@@ -1,37 +1,67 @@
 import { describe, expect, it } from "vitest"
 
-import { FIELD, PLAYER_SIZE, Run } from "@/apps/dash/run"
+import { SECTIONS } from "@/apps/dash/level"
+import { buildCourse, CELL, FIELD, PLAYER_SIZE, Run, type Course } from "@/apps/dash/run"
 
 const FLOOR = FIELD.height - PLAYER_SIZE
+const FPS = 60
+/** Fewest frames (1/60 s) in which a jump must be timed; 7 is the window of a double spike. */
+const FAIR_WINDOW = 7
 
-/** Plays with the given jumps (scrolled distances) and returns the run when it is over. */
-function play(jumps: number[], fps = 60): Run {
-  const run = new Run()
-  const pending = [...jumps]
-  for (let i = 0; i < fps * 60 && run.outcome === "running"; i++) {
-    if (pending[0] !== undefined && run.scrolled >= pending[0]) {
-      run.jump()
-      pending.shift()
-    }
-    run.update(1 / fps)
-  }
-  return run
+const copy = (run: Run): Run => Object.assign(Object.create(Run.prototype) as Run, run)
+
+/** Plays until the level has scrolled this far or the run is over. */
+function playUntil(run: Run, scrolled: number): void {
+  while (run.outcome === "running" && run.scrolled < scrolled) run.update(1 / FPS)
 }
 
-/** Finds jumps that lead to the goal: depth-first search over the moments the player can jump. */
-function solve(): number[] | null {
-  const search = (jumps: number[], from: number): number[] | null => {
-    const end = play(jumps)
-    if (end.outcome === "finished") return jumps
-    for (let at = Math.floor(end.scrolled / 10) * 10; at >= from; at -= 10) {
-      if (end.scrolled - at > 260) break
-      if (play([...jumps, at]).scrolled <= end.scrolled) continue
-      const solution = search([...jumps, at], at + 10)
-      if (solution) return solution
-    }
-    return null
+/** Plays one frame with or without a jump, then on until the player stands again or the run is over. */
+function advance(run: Run, jump: boolean): Run {
+  const next = copy(run)
+  if (jump) next.jump()
+  do next.update(1 / FPS)
+  while (next.outcome === "running" && !next.grounded)
+  return next
+}
+
+/**
+ * Searches every frame on the ground for a jump or none. Returns whether the goal can be reached and,
+ * along the path that jumps as late as possible, in how many frames in a row each jump leads to the goal.
+ */
+function analyse(course: Course) {
+  const memo = new Map<string, boolean>()
+  const wins = (run: Run): boolean => {
+    if (run.outcome !== "running") return run.outcome === "finished"
+    const key = `${run.scrolled.toFixed(2)}:${run.y}`
+    const known = memo.get(key)
+    if (known !== undefined) return known
+    memo.set(key, false)
+    const result = wins(advance(run, false)) || wins(advance(run, true))
+    memo.set(key, result)
+    return result
   }
-  return search([], 0)
+
+  let run = new Run(course)
+  const solvable = wins(run)
+  const windows: number[] = []
+  let waited: Run[] = []
+  while (solvable && run.outcome === "running") {
+    const later = advance(run, false)
+    if (wins(later)) {
+      waited.push(run)
+      run = later
+      continue
+    }
+    let frames = 1
+    for (const earlier of waited.reverse()) {
+      if (earlier.y !== run.y || !wins(advance(earlier, true))) break
+      frames++
+    }
+    windows.push(frames)
+    waited = []
+    run = advance(run, true)
+  }
+  return { solvable, windows }
 }
 
 describe("Run", () => {
@@ -62,14 +92,49 @@ describe("Run", () => {
   })
 
   it("crashes into the first spike without a jump", () => {
-    const run = play([])
+    const run = new Run()
+    playUntil(run, Infinity)
     expect(run.outcome).toBe("crashed")
     expect(run.scrolled).toBeGreaterThan(1400)
   })
 
-  it("can be finished", () => {
-    const jumps = solve()
-    expect(jumps).not.toBeNull()
-    expect(play(jumps ?? []).outcome).toBe("finished")
+  it("lands on a block and runs along it", () => {
+    const run = new Run(buildCourse([["      ######"]]))
+    playUntil(run, 850)
+    run.jump()
+    playUntil(run, 1150)
+    expect(run.outcome).toBe("running")
+    expect(run.y).toBe(FLOOR - CELL)
+  })
+})
+
+describe("buildCourse", () => {
+  it("stacks the lines of a section from the floor up and puts the goal one screen after the end", () => {
+    const { obstacles, goalX } = buildCourse([[" v", "=#"], ["^"]])
+    expect(obstacles).toEqual([
+      { x: FIELD.width, y: FIELD.height - CELL, width: CELL, height: CELL / 2, type: "platform" },
+      { x: FIELD.width + CELL, y: FIELD.height - 2 * CELL, width: CELL, height: CELL, type: "spike-down" },
+      { x: FIELD.width + CELL, y: FIELD.height - CELL, width: CELL, height: CELL, type: "platform" },
+      { x: FIELD.width + 2 * CELL, y: FIELD.height - CELL, width: CELL, height: CELL, type: "spike-up" },
+    ])
+    expect(goalX).toBe(2 * FIELD.width + 3 * CELL)
+  })
+})
+
+describe("the level", () => {
+  it.each(SECTIONS.map((section, index) => [index, section] as const))(
+    "section %i can be finished with fair jumps",
+    (_, section) => {
+      const { solvable, windows } = analyse(buildCourse([section]))
+      expect(solvable).toBe(true)
+      expect(Math.min(...windows)).toBeGreaterThanOrEqual(FAIR_WINDOW)
+    }
+  )
+
+  it("can be finished as a whole with fair jumps", () => {
+    const { solvable, windows } = analyse(buildCourse(SECTIONS))
+    expect(solvable).toBe(true)
+    expect(windows.length).toBeGreaterThan(50)
+    expect(Math.min(...windows)).toBeGreaterThanOrEqual(FAIR_WINDOW)
   })
 })

@@ -8,7 +8,7 @@ import { CameraRig, type View } from '@/apps/balancly/camera';
 import { GyroControls } from '@/apps/balancly/controls';
 import { Enemies } from '@/apps/balancly/enemies';
 import { LevelScene } from '@/apps/balancly/level';
-import { LEVELS, type Mode } from '@/apps/balancly/levels';
+import type { Level } from '@/apps/balancly/levels';
 import { Marble } from '@/apps/balancly/marble';
 import { PhysicsWorld } from '@/apps/balancly/physics';
 import { judge, nextTarget } from '@/apps/balancly/rules';
@@ -60,7 +60,7 @@ export class Game {
   private resizeObserver: ResizeObserver;
   private stopThemeListener: () => void;
 
-  constructor(container: HTMLElement, mode: Mode, view: View, events: GameEvents) {
+  constructor(container: HTMLElement, level: Level, view: View, events: GameEvents) {
     this.container = container;
     this.events = events;
 
@@ -87,7 +87,7 @@ export class Game {
     this.rig = new CameraRig(view);
     this.marble = new Marble(this.scene, this.physicsWorld, this.environment);
     this.enemies = new Enemies(this.scene, this.environment);
-    this.level = this.buildLevel(mode);
+    this.level = this.buildLevel(level);
     this.applyPalette();
     this.reset();
 
@@ -99,11 +99,11 @@ export class Game {
     this.loop.start();
   }
 
-  /** Shows another level; only between runs. */
-  setMode(mode: Mode): void {
-    if (this.level.level === LEVELS[mode]) return;
+  /** Shows another level (the arena or a parcours); only between runs. */
+  setLevel(level: Level): void {
+    if (this.level.level === level) return;
     this.level.dispose();
-    this.level = this.buildLevel(mode);
+    this.level = this.buildLevel(level);
     this.applyPalette();
     this.reset();
     this.setStatus('ready');
@@ -146,8 +146,8 @@ export class Game {
     this.renderer.domElement.remove();
   }
 
-  private buildLevel(mode: Mode): LevelScene {
-    const level = new LevelScene(this.scene, this.physicsWorld, LEVELS[mode], gamePalette());
+  private buildLevel(data: Level): LevelScene {
+    const level = new LevelScene(this.scene, this.physicsWorld, data, gamePalette());
     this.rig.frame(level.bounds);
     // The sun's shadow covers the whole level.
     const center = level.bounds.getCenter(new THREE.Vector3());

@@ -23,7 +23,7 @@ function arrowGeometry(): THREE.ShapeGeometry {
 }
 
 /**
- * The scene and colliders of one level: floors and ramps in `surface`, walls in `block`, uphill arrows on
+ * The scene and colliders of one level: floors and ramps in `surface`, walls in `block`, arrows on
  * ramps and the hovering target ring. Everything is removed again by `dispose()`.
  */
 export class LevelScene {
@@ -107,7 +107,7 @@ export class LevelScene {
     );
   }
 
-  /** Arrows pointing uphill (local -z), lying just above the ramp's top face. */
+  /** Arrows pointing the way (local -z: uphill or, on a ramp down, downhill), lying just above the ramp's top face. */
   private addArrows(ramp: THREE.Mesh, size: Point): void {
     const geometry = this.keep(arrowGeometry());
     const count = Math.max(1, Math.floor(size.z / ARROW_SPACING));

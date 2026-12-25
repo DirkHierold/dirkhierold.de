@@ -1,21 +1,32 @@
 import { describe, expect, it } from 'vitest';
 
-import { LEVELS, MODES, type Box, type Point } from '@/apps/balancly/levels';
+import { ARENA, PARCOURS, type Box, type Point } from '@/apps/balancly/levels';
 import { BALL_RADIUS, judge, newEnemy, nextTarget, type Roller } from '@/apps/balancly/rules';
 import { moveBouncing } from '@/game/math';
 
-const arena = LEVELS.arena;
+const arena = ARENA;
 const field = arena.field!;
 const ring: Point = { x: 0, y: 0, z: -4 };
 const marbleAt = (x: number, z: number, y = BALL_RADIUS): Point => ({ x, y, z });
 const enemyAt = (x: number, z: number): Roller => ({ x, y: z, size: BALL_RADIUS * 2, vx: 0, vy: 0 });
 
-/** True if a point lies above the top face of a flat box. */
-const above = (point: Point, box: Box) =>
-  !box.slope &&
-  Math.abs(point.x - box.center.x) <= box.size.x / 2 &&
-  Math.abs(point.z - box.center.z) <= box.size.z / 2 &&
-  point.y >= box.center.y + box.size.y / 2 - 1e-9;
+/** A point in the frame of a (possibly sloped) box: its centre at 0, its top face at y = size.y / 2. */
+function local(point: Point, { center, slope = 0 }: Box): Point {
+  const dy = point.y - center.y;
+  const dz = point.z - center.z;
+  return { x: point.x - center.x, y: dy * Math.cos(slope) + dz * Math.sin(slope), z: dz * Math.cos(slope) - dy * Math.sin(slope) };
+}
+
+const EPSILON = 1e-6;
+const over = (point: Point, box: Box) => {
+  const { x, z } = local(point, box);
+  return Math.abs(x) <= box.size.x / 2 + EPSILON && Math.abs(z) <= box.size.z / 2 + EPSILON;
+};
+
+/** True if a point lies above the top face of a box. */
+const above = (point: Point, box: Box) => over(point, box) && local(point, box).y >= box.size.y / 2 - EPSILON;
+/** True if a point lies on the top face of a box. */
+const onTop = (point: Point, box: Box) => over(point, box) && Math.abs(local(point, box).y - box.size.y / 2) < EPSILON;
 
 describe('judge', () => {
   it('reports a ring reached when the marble rolls into it', () => {
@@ -33,7 +44,7 @@ describe('judge', () => {
   });
 
   it('loses when the marble falls off', () => {
-    expect(judge(LEVELS.parcours, marbleAt(0, 0, -9), LEVELS.parcours.target, [])).toBe('lost');
+    expect(judge(PARCOURS[0]!, marbleAt(0, 0, -9), PARCOURS[0]!.target, [])).toBe('lost');
   });
 });
 
@@ -60,23 +71,43 @@ describe('arena spawns', () => {
   });
 });
 
-describe.each(MODES)('level %s', (mode) => {
-  const level = LEVELS[mode];
-  const floors = level.boxes.filter((box) => box.role === 'floor');
+const LEVELS = [
+  ['arena', ARENA],
+  ...PARCOURS.map((level, index) => [`parcours ${index + 1}`, level] as const),
+] as const;
+
+describe.each(LEVELS)('level %s', (_, level) => {
+  const floors = level.boxes.filter((box) => box.role !== 'wall');
+  const walls = level.boxes.filter((box) => box.role === 'wall');
 
   it('starts the marble above a floor', () => {
-    expect(floors.some((box) => above(level.spawn, box))).toBe(true);
+    expect(floors.some((box) => box.role === 'floor' && above(level.spawn, box))).toBe(true);
   });
 
   it('puts the ring on a floor', () => {
-    expect(floors.some((box) => above(level.target, box))).toBe(true);
+    expect(floors.some((box) => box.role === 'floor' && onTop(level.target, box))).toBe(true);
+  });
+
+  it.runIf(level.route)('has solid ground along its whole route and no wall in the way', () => {
+    for (const point of level.route ?? []) {
+      expect(floors.some((box) => onTop(point, box)), `ground at ${JSON.stringify(point)}`).toBe(true);
+      // The marble's centre rolls a ball's radius above the route; walls keep a ball's radius away from it.
+      const lifted = { ...point, y: point.y + BALL_RADIUS };
+      const blocked = walls.some(
+        (wall) =>
+          Math.abs(lifted.x - wall.center.x) < wall.size.x / 2 + BALL_RADIUS &&
+          Math.abs(lifted.z - wall.center.z) < wall.size.z / 2 + BALL_RADIUS &&
+          Math.abs(lifted.y - wall.center.y) < wall.size.y / 2 + BALL_RADIUS
+      );
+      expect(blocked, `wall at ${JSON.stringify(point)}`).toBe(false);
+    }
   });
 });
 
-it('connects the parcours ramp flush with the goal platform', () => {
-  const ramp = LEVELS.parcours.boxes.find((box) => box.role === 'ramp')!;
-  const slope = ramp.slope!;
-  // Uphill end of the ramp's top surface: from the centre half a slab up the normal, half the length towards -z.
-  const topY = ramp.center.y + (Math.cos(slope) * ramp.size.y) / 2 + (Math.sin(slope) * ramp.size.z) / 2;
-  expect(topY).toBeCloseTo(LEVELS.parcours.target.y);
+it('makes every parcours a little harder than the one before: narrower, longer or both', () => {
+  for (let i = 1; i < PARCOURS.length; i++) {
+    const [easier, harder] = [PARCOURS[i - 1]!, PARCOURS[i]!];
+    const longer = (harder.route?.length ?? 0) > (easier.route?.length ?? 0);
+    expect((harder.narrowest ?? 0) < (easier.narrowest ?? 0) || longer, `parcours ${i + 1}`).toBe(true);
+  }
 });

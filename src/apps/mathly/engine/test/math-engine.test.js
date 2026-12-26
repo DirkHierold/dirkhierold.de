@@ -187,6 +187,7 @@ test('power and root exercises apply their laws with exact results', () => {
     assert.throws(() => generateTask('lgs'), RangeError);
 });
 
+// Renders thousands of formulas with KaTeX: about 1 s on a laptop, but more than the default 5 s on a busy CI runner.
 test('every difficulty level yields complete, rendering tasks and low levels stay simple', () => {
     for (const type of TASK_TYPES) {
         for (let level = 1; level <= MAX_LEVEL; level++) {
@@ -214,7 +215,7 @@ test('every difficulty level yields complete, rendering tasks and low levels sta
         assert.ok(['simplify', 'add'].includes(generateTask('fractions', 1).data.kinds[0]));
         assert.ok(['square', 'root'].includes(generateTask('squares', 1).data.kinds[0]));
     }
-});
+}, 30_000);
 
 test('every task offers a matching explanation key for wrong answers', () => {
     const keys = new Set();

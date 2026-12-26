@@ -98,6 +98,11 @@ export default defineConfig({
       "@": SRC,
     },
   },
+  optimizeDeps: {
+    // Prebundling Rapier splits its JS glue in two (the .wasm imports the original file), so the
+    // dev server would crash Balancly with "Cannot set properties of undefined". Builds are unaffected.
+    exclude: ["@dimforge/rapier3d"],
+  },
   build: {
     // Apps are lazy-loaded per route, so large app chunks (Balancly with Three.js) are expected.
     chunkSizeWarningLimit: 1000,

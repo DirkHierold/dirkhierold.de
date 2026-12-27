@@ -19,6 +19,8 @@ export type Scores = { score: number; best: number };
 type GameEvents = {
   onStatus: (status: GameStatus) => void;
   onScores: (scores: Scores) => void;
+  /** Parcours only: seconds since the start, in tenths; the last report before 'won' is the exact time. */
+  onTime: (seconds: number) => void;
 };
 
 /** Horizontal gravity at full tilt (m/s²). */
@@ -54,6 +56,7 @@ export class Game {
   private controls = new GyroControls();
   private status: GameStatus = 'ready';
   private score = 0;
+  private runTime = 0;
   private elapsed = 0;
   private wakeLock: WakeLockSentinel | null = null;
   private loop = new GameLoop((deltaTime) => this.frame(deltaTime));
@@ -168,6 +171,8 @@ export class Game {
     this.level.moveRing(level.field ? nextTarget(level.field, level.spawn) : level.target);
     this.score = 0;
     this.emitScores();
+    this.runTime = 0;
+    if (!level.field) this.events.onTime(0);
   }
 
   private applyPalette = (): void => {
@@ -191,20 +196,30 @@ export class Game {
     const { level } = this.level;
     const tilt = this.controls.getTilt();
     this.physicsWorld.setGravity(tilt.x * TILT_FORCE, -9.81, tilt.z * TILT_FORCE);
-    this.physicsWorld.step(deltaTime);
+    const simulated = this.physicsWorld.step(deltaTime);
     this.marble.update();
     if (level.field) this.enemies.update(level.field, deltaTime);
 
     const position = this.marble.getPosition();
     const verdict = judge(level, position, this.level.ring, this.enemies.all);
+    if (!level.field) this.countTime(simulated);
     if (verdict === 'lost') this.setStatus('lost');
-    else if (verdict === 'reached' && !level.field) this.setStatus('won');
+    else if (verdict === 'reached' && !level.field) {
+      this.events.onTime(this.runTime);
+      this.setStatus('won');
+    }
     else if (verdict === 'reached' && level.field) {
       this.score++;
       this.emitScores();
       this.level.moveRing(nextTarget(level.field, position));
       this.enemies.spawn(level.field, position);
     }
+  }
+
+  private countTime(seconds: number): void {
+    const tenths = Math.floor(this.runTime * 10);
+    this.runTime += seconds;
+    if (Math.floor(this.runTime * 10) !== tenths) this.events.onTime(Math.floor(this.runTime * 10) / 10);
   }
 
   /** Score of the run and the best of the current view; a new best is saved right away. */

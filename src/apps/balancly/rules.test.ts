@@ -44,7 +44,15 @@ describe('judge', () => {
   });
 
   it('loses when the marble falls off', () => {
-    expect(judge(PARCOURS[0]!, marbleAt(0, 0, -9), PARCOURS[0]!.target, [])).toBe('lost');
+    expect(judge(PARCOURS, marbleAt(0, 0, -9), PARCOURS.target, [])).toBe('lost');
+  });
+
+  it('loses as soon as the marble drops well below the parcours route, however high it is', () => {
+    const high = PARCOURS.route!.reduce((top, point) => (point.y > top.y ? point : top));
+    expect(judge(PARCOURS, marbleAt(high.x, high.z, high.y + BALL_RADIUS), PARCOURS.target, [])).toBe('none');
+    expect(judge(PARCOURS, marbleAt(high.x, high.z, high.y - 2), PARCOURS.target, [])).toBe('none');
+    expect(judge(PARCOURS, marbleAt(high.x, high.z, high.y - 4), PARCOURS.target, [])).toBe('lost');
+    expect(high.y - 4).toBeGreaterThan(PARCOURS.fallHeight);
   });
 });
 
@@ -73,7 +81,7 @@ describe('arena spawns', () => {
 
 const LEVELS = [
   ['arena', ARENA],
-  ...PARCOURS.map((level, index) => [`parcours ${index + 1}`, level] as const),
+  ['parcours', PARCOURS],
 ] as const;
 
 describe.each(LEVELS)('level %s', (_, level) => {
@@ -104,10 +112,8 @@ describe.each(LEVELS)('level %s', (_, level) => {
   });
 });
 
-it('makes every parcours a little harder than the one before: narrower, longer or both', () => {
-  for (let i = 1; i < PARCOURS.length; i++) {
-    const [easier, harder] = [PARCOURS[i - 1]!, PARCOURS[i]!];
-    const longer = (harder.route?.length ?? 0) > (easier.route?.length ?? 0);
-    expect((harder.narrowest ?? 0) < (easier.narrowest ?? 0) || longer, `parcours ${i + 1}`).toBe(true);
-  }
+it('makes the parcours a long one', () => {
+  const route = PARCOURS.route!;
+  const length = route.slice(1).reduce((sum, point, i) => sum + Math.hypot(point.x - route[i]!.x, point.z - route[i]!.z), 0);
+  expect(length).toBeGreaterThan(150);
 });

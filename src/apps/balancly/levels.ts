@@ -24,8 +24,6 @@ export type Level = {
   field?: Rect & { floorY: number };
   /** Parcours only: points along the middle of the path, on its surface (the tests check it has no gaps). */
   route?: Point[];
-  /** Parcours only: the width of its narrowest piece, in metres. */
-  narrowest?: number;
 };
 
 const SLAB = 0.5;
@@ -99,7 +97,6 @@ class Path {
   private heading: Heading = 'forward';
   private spawn: Point;
   private lowest = 0;
-  private narrowest = Infinity;
 
   constructor(startSize: number) {
     this.boxes.push(floor(0, 0, 0, startSize, startSize), ...walls(0, 0, startSize, startSize, { back: true }));
@@ -138,7 +135,6 @@ class Path {
   ramp(length: number, width: number, degrees: number): this {
     if (this.heading !== 'forward') throw new Error('Ramps only run forward');
     const slope = (degrees * Math.PI) / 180;
-    this.narrowest = Math.min(this.narrowest, width);
     const startZ = this.z + (slope > 0 ? RAMP_OVERLAP : 0);
     const end = { y: this.top + Math.sin(slope) * length, z: startZ - Math.cos(slope) * length };
     // Centre of the slab: middle of the top surface, half a slab down along the ramp's normal (0, cos, sin).
@@ -179,13 +175,11 @@ class Path {
       target: { x: this.x, y: this.top, z: this.z },
       targetRadius: 1.5,
       route: this.route,
-      narrowest: this.narrowest,
     };
   }
 
   /** A floor ahead of the cursor: `along` in the heading, `across` to the sides. */
   private piece(along: number, across: number): void {
-    this.narrowest = Math.min(this.narrowest, across);
     const step = FORWARD[this.heading];
     const center = { x: this.x + (step.x * along) / 2, z: this.z + (step.z * along) / 2 };
     const size = this.worldSize(along, across);
@@ -225,51 +219,37 @@ class Path {
   }
 }
 
-/** The parcours, from easy to hard: narrower paths, more corners, steeper ramps, ramps downhill. */
-export const PARCOURS: readonly [Level, ...Level[]] = [
-  // 1 · One ramp up.
-  new Path(10).ramp(12, 6, 15).goal(8),
-  // 2 · Narrow footbridges, straight ahead.
-  new Path(8).straight(7, 4).ramp(9, 4, 12).straight(5, 3).goal(7),
-  // 3 · The first bends: wider again, but they need steering.
-  new Path(8).straight(5, 5, { rails: true }).turn('left', 5).straight(3, 5).turn('right', 5).ramp(8, 5, 12).goal(7),
-  // 4 · Zigzag.
-  new Path(8)
-    .straight(3, 4)
-    .turn('right', 4)
-    .straight(3, 3.5)
-    .turn('left', 3.5)
-    .ramp(8, 3.5, 15)
-    .turn('left', 3.5)
-    .straight(3, 3)
-    .turn('right', 3)
-    .straight(4, 3)
-    .goal(6),
-  // 5 · Up and down.
-  new Path(8)
-    .ramp(8, 3, 18)
-    .straight(3, 3)
-    .ramp(6, 3, -15)
-    .straight(3, 2.6)
-    .turn('right', 2.6)
-    .straight(3, 2.6)
-    .turn('left', 2.6)
-    .ramp(9, 2.6, 20)
-    .goal(6),
-  // 6 · Masterpiece: everything, on the narrowest paths.
-  new Path(7)
-    .straight(3, 3)
-    .ramp(8, 2.4, 15)
-    .turn('left', 2.4)
-    .straight(3, 2.2)
-    .turn('right', 2.2)
-    .ramp(6, 2.2, -15)
-    .straight(2, 2.2)
-    .turn('right', 2.2)
-    .straight(3, 2.2)
-    .turn('left', 2.2)
-    .ramp(8, 2.2, 20)
-    .goal(6),
-];
+/** A short walled platform between two sections, to catch your breath. */
+const rest = (path: Path, width: number) => path.straight(4, width, { rails: true });
 
+/**
+ * One long parcours, from easy to hard like a Geometry Dash level: wide ramps first, then narrow footbridges,
+ * bends, zigzags, ramps up and down, and at last everything on the narrowest paths.
+ */
+function parcours(): Level {
+  const path = new Path(10);
+  // 1 · One wide ramp up.
+  path.ramp(12, 6, 15);
+  rest(path, 6);
+  // 2 · Narrow footbridges, straight ahead.
+  path.straight(7, 4).ramp(9, 4, 12).straight(5, 3);
+  rest(path, 5);
+  // 3 · The first bends.
+  path.straight(3, 5).turn('left', 5).straight(3, 5).turn('right', 5).ramp(8, 5, 12);
+  rest(path, 5);
+  // 4 · Zigzag.
+  path.straight(3, 4).turn('right', 4).straight(3, 3.5).turn('left', 3.5).ramp(8, 3.5, 15);
+  path.turn('left', 3.5).straight(3, 3).turn('right', 3).straight(4, 3);
+  rest(path, 5);
+  // 5 · Up and down.
+  path.ramp(8, 3, 18).straight(3, 3).ramp(6, 3, -15).straight(3, 2.6);
+  path.turn('right', 2.6).straight(3, 2.6).turn('left', 2.6).ramp(9, 2.6, 20);
+  rest(path, 5);
+  // 6 · Everything at once, on the narrowest paths.
+  path.straight(3, 3).ramp(8, 2.4, 15).turn('left', 2.4).straight(3, 2.2).turn('right', 2.2);
+  path.ramp(6, 2.2, -15).straight(2, 2.2).turn('right', 2.2).straight(3, 2.2).turn('left', 2.2).ramp(8, 2.2, 20);
+  return path.goal(8);
+}
+
+export const PARCOURS = parcours();
 export const ARENA = arena();

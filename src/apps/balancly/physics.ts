@@ -17,13 +17,19 @@ export class PhysicsWorld {
     this.world.gravity = { x, y, z };
   }
 
-  /** Advance the simulation by the elapsed frame time in fixed steps. */
-  step(deltaTime: number): void {
+  /**
+   * Advance the simulation by the elapsed frame time in fixed steps. Returns the seconds simulated: less than
+   * the frame time when a slow frame hits the step limit, so a timer on it stays fair on slow devices.
+   */
+  step(deltaTime: number): number {
     this.accumulator = Math.min(this.accumulator + deltaTime, FIXED_STEP * MAX_STEPS_PER_FRAME);
+    let simulated = 0;
     while (this.accumulator >= FIXED_STEP) {
       this.world.step();
       this.accumulator -= FIXED_STEP;
+      simulated += FIXED_STEP;
     }
+    return simulated;
   }
 
   createRigidBody(desc: RAPIER.RigidBodyDesc): RAPIER.RigidBody {

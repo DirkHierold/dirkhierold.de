@@ -4,6 +4,8 @@ import type { Level, Point } from '@/apps/balancly/levels';
 export const BALL_RADIUS = 0.5;
 /** How far above or below the ring the marble may be and still count as inside. */
 const RING_HEIGHT_TOLERANCE = 1.5;
+/** On a parcours, the marble has fallen off once it is this far below the nearest point of the route. */
+const FALL_DEPTH = 3;
 /** New targets keep this distance to the marble, new enemies a little more. */
 const TARGET_DISTANCE = 3;
 const ENEMY_DISTANCE = 4;
@@ -16,12 +18,27 @@ export type Verdict = 'none' | 'reached' | 'lost';
 
 /** What happened this frame: fell off or touched an enemy (lost), or rolled into the ring (reached). */
 export function judge(level: Level, marble: Point, ring: Point, enemies: readonly Roller[]): Verdict {
-  if (marble.y < level.fallHeight) return 'lost';
+  if (marble.y < level.fallHeight || belowRoute(level, marble)) return 'lost';
   const onFloor = { x: marble.x, y: marble.z };
   if (enemies.some((enemy) => distance(onFloor, enemy) < BALL_RADIUS + enemy.size / 2)) return 'lost';
   const inRing =
     Math.abs(marble.y - ring.y) < RING_HEIGHT_TOLERANCE && distance(onFloor, { x: ring.x, y: ring.z }) < level.targetRadius;
   return inRing ? 'reached' : 'none';
+}
+
+/** True if the marble is far below the route point it is nearest to on the floor plane. */
+function belowRoute({ route }: Level, marble: Point): boolean {
+  if (!route?.length) return false;
+  let nearest = route[0];
+  let best = Infinity;
+  for (const point of route) {
+    const gap = (point.x - marble.x) ** 2 + (point.z - marble.z) ** 2;
+    if (gap < best) {
+      best = gap;
+      nearest = point;
+    }
+  }
+  return nearest !== undefined && marble.y < nearest.y - FALL_DEPTH;
 }
 
 /** A random spot on the field, away from `avoid` and a ball's radius off the walls. */

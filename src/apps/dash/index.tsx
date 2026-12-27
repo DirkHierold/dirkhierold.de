@@ -1,4 +1,4 @@
-import { Flag, Play, RotateCcw, Repeat, Trophy } from "lucide-react"
+import { CalendarCheck, Flag, Play, RotateCcw, Trophy } from "lucide-react"
 import { useState } from "react"
 
 import { Game } from "@/apps/dash/game"
@@ -7,8 +7,12 @@ import { meta } from "@/apps/dash/meta"
 import { GameOverlay, type GameScreen } from "@/components/game-overlay"
 import { GameStat, GameStats, GameView, MusicButton, useGame } from "@/game/game-view"
 import { useGameMusic } from "@/game/music"
+import { BestResult } from "@/game/records"
 
 type Status = "ready" | "playing" | "won"
+
+/** How far the player got today, in percent of the course. */
+const bestPercent = new BestResult("dash", "percent", "higher")
 
 const READY: GameScreen = {
   icon: Play,
@@ -32,6 +36,7 @@ export default function DashApp() {
   const [status, setStatus] = useState<Status>("ready")
   const [attempt, setAttempt] = useState(1)
   const [progress, setProgress] = useState(0)
+  const [todayBest, setTodayBest] = useState(() => bestPercent.bests.today ?? 0)
   const music = useGameMusic()
   const { canvasRef, gameRef } = useGame(
     (canvas) =>
@@ -41,7 +46,10 @@ export default function DashApp() {
           setAttempt(n)
           music.play()
         },
-        onProgress: setProgress,
+        onProgress: (percent) => {
+          setProgress(percent)
+          if (bestPercent.beats(percent, bestPercent.bests.today)) setTodayBest(bestPercent.submit(percent).today ?? percent)
+        },
         onWin: () => setStatus("won"),
       })
   )
@@ -57,8 +65,8 @@ export default function DashApp() {
       canvasRef={canvasRef}
       center={
         <GameStats>
-          <GameStat icon={Repeat} label={t("attempt", { n: attempt })}>{attempt}</GameStat>
           <GameStat icon={Flag} label={t("progress", { n: progress })}>{progress} %</GameStat>
+          <GameStat icon={CalendarCheck} label={t("todayBest", { n: todayBest })}>{todayBest} %</GameStat>
         </GameStats>
       }
       end={<MusicButton {...music} />}

@@ -61,11 +61,20 @@ export function GameStats({ children }: { children: ReactNode }) {
   return <div className="flex items-center gap-3 text-sm font-medium whitespace-nowrap tabular-nums">{children}</div>
 }
 
-/** One value with its icon; `label` is the full text for screen readers. */
-export function GameStat({ icon: Icon, label, children }: { icon: LucideIcon; label: string; children: ReactNode }) {
+type GameStatProps = {
+  icon: LucideIcon
+  /** The full text for screen readers. */
+  label: string
+  /** Smaller, e.g. for two values stacked in the header (see Balancly's best times). */
+  compact?: boolean
+  children: ReactNode
+}
+
+/** One value with its icon. */
+export function GameStat({ icon: Icon, label, compact = false, children }: GameStatProps) {
   return (
-    <span className="flex items-center gap-1.5" aria-label={label}>
-      <Icon className="size-4 text-muted-foreground" aria-hidden="true" />
+    <span className={compact ? "flex items-center gap-1 text-[11px] leading-tight" : "flex items-center gap-1.5"} aria-label={label}>
+      <Icon className={compact ? "size-3 text-muted-foreground" : "size-4 text-muted-foreground"} aria-hidden="true" />
       {children}
     </span>
   )

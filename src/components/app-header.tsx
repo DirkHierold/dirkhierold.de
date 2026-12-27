@@ -20,13 +20,15 @@ type AppHeaderProps = {
 
 /**
  * The one header every app uses: one fixed-height, opaque bar (no blur, so iOS glass chrome stays crisp).
- * Back to home and title left, status exactly centred, actions and theme toggle right.
+ * Back to home and title left, status exactly centred, actions and theme toggle right. When the bar is too
+ * narrow for that, the title truncates down to the back arrow and the status moves off centre, but nothing
+ * overlaps: the actions always keep their full width.
  */
 export function AppHeader({ title, back = "/", start, center, end, className }: AppHeaderProps) {
   return (
     <header
       className={cn(
-        "grid h-11 shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 bg-background px-4 short:h-9",
+        "grid h-11 shrink-0 grid-cols-[minmax(2.25rem,1fr)_auto_minmax(max-content,1fr)] items-center gap-2 bg-background px-4 short:h-9",
         className
       )}
     >

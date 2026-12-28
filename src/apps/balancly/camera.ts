@@ -82,7 +82,8 @@ export class CameraRig {
   private fitTopDown(): void {
     if (this.bounds.isEmpty()) return;
     const size = this.bounds.getSize(new THREE.Vector3());
-    const halfHeight = Math.min(Math.max(size.z / 2, size.x / 2 / this.aspect) + MARGIN, MAX_TOP_DOWN_HALF_HEIGHT);
+    // The margin goes around the level on all sides, also where its width decides the view's size.
+    const halfHeight = Math.min(Math.max(size.z / 2 + MARGIN, (size.x / 2 + MARGIN) / this.aspect), MAX_TOP_DOWN_HALF_HEIGHT);
     this.topDownHalf.set(halfHeight * this.aspect, halfHeight);
     const { x, y } = this.topDownHalf;
     Object.assign(this.topDown, { left: -x, right: x, top: y, bottom: -y });

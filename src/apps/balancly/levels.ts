@@ -1,7 +1,11 @@
 import type { Rect } from '@/game/math';
 
-export type Mode = 'arena' | 'parcours';
-export const MODES: readonly Mode[] = ['arena', 'parcours'];
+export type Mode = 'arena' | 'parcours' | 'labyrinth';
+export const MODES: readonly Mode[] = ['arena', 'parcours', 'labyrinth'];
+
+/** The labyrinth's boards, from easy to hard. */
+export type Board = 'easy' | 'medium' | 'hard';
+export const BOARDS: readonly Board[] = ['easy', 'medium', 'hard'];
 
 export type Point = { x: number; y: number; z: number };
 
@@ -22,8 +26,12 @@ export type Level = {
   targetRadius: number;
   /** Arena only: the open floor where targets and enemies appear, as a rectangle on the floor plane (y = world z). */
   field?: Rect & { floorY: number };
-  /** Parcours only: points along the middle of the path, on its surface (the tests check it has no gaps). */
+  /** Parcours and labyrinth: points along the middle of the path, on its surface (the tests check it has no gaps). */
   route?: Point[];
+  /** Labyrinth only: the route is drawn on the floor as a dashed line to follow. */
+  showRoute?: boolean;
+  /** Labyrinth only: centres of the round holes in the floor (radius `HOLE_RADIUS`), on its surface. */
+  holes?: Point[];
 };
 
 const SLAB = 0.5;
@@ -36,11 +44,11 @@ function floor(x: number, top: number, z: number, width: number, depth: number):
 }
 
 /** A wall standing on a surface at height `base`. */
-function wall(x: number, base: number, z: number, width: number, depth: number): Box {
+function wall(x: number, base: number, z: number, width: number, depth: number, height = WALL_HEIGHT): Box {
   return {
     role: 'wall',
-    center: { x, y: base + WALL_HEIGHT / 2 - SLAB / 2, z },
-    size: { x: width, y: WALL_HEIGHT + SLAB, z: depth },
+    center: { x, y: base + height / 2 - SLAB / 2, z },
+    size: { x: width, y: height + SLAB, z: depth },
   };
 }
 
@@ -251,5 +259,182 @@ function parcours(): Level {
   return path.goal(8);
 }
 
+/** Labyrinth boards are drawn in cells of this size (metres). */
+const CELL = 0.5;
+/** Labyrinth walls are low, like the wooden ledges of a tilt maze. */
+const LABYRINTH_WALL_HEIGHT = 0.8;
+/** Waypoints of the route in their order: S, then 1–9 and a–z, then the goal G. */
+const WAYPOINTS = 'S123456789abcdefghijklmnopqrstuvwxyzG';
+
+/**
+ * A labyrinth board, drawn as text in cells of 0.5 × 0.5 m, top line away from the camera (-z):
+ * `#` wall · `O` centre of a hole · `S` start · `1`–`9`, `a`–`z` waypoints of the route · `G` goal · `.` floor.
+ * The route runs in straight lines from S over the waypoints to G and is drawn on the board to follow;
+ * the tests check it keeps clear of walls and holes.
+ */
+function labyrinth(map: readonly string[]): Level {
+  const width = map[0]!.length;
+  const depth = map.length;
+  if (map.some((line) => line.length !== width)) throw new Error('Labyrinth lines differ in length');
+  const at = (row: number, column: number): Point => ({
+    x: (column + 0.5 - width / 2) * CELL,
+    y: 0,
+    z: (row + 0.5 - depth / 2) * CELL,
+  });
+
+  const boxes: Box[] = [floor(0, 0, 0, width * CELL, depth * CELL)];
+  // Runs of # in a line become one wall; runs with the same columns in the lines below join it.
+  let open = new Map<string, { row: number; from: number; to: number }>();
+  const close = ({ row, from, to }: { row: number; from: number; to: number }, endRow: number) => {
+    const first = at(row, from);
+    const last = at(endRow, to);
+    boxes.push(
+      wall((first.x + last.x) / 2, 0, (first.z + last.z) / 2, (to - from + 1) * CELL, (endRow - row + 1) * CELL, LABYRINTH_WALL_HEIGHT)
+    );
+  };
+  map.forEach((line, row) => {
+    const next = new Map<string, { row: number; from: number; to: number }>();
+    for (const run of line.matchAll(/#+/g)) {
+      const key = `${run.index}-${run.index + run[0].length - 1}`;
+      next.set(key, open.get(key) ?? { row, from: run.index, to: run.index + run[0].length - 1 });
+    }
+    for (const [key, run] of open) if (!next.has(key)) close(run, row - 1);
+    open = next;
+  });
+  for (const run of open.values()) close(run, depth - 1);
+
+  const holes: Point[] = [];
+  const waypoints: { order: number; point: Point }[] = [];
+  map.forEach((line, row) =>
+    [...line].forEach((cell, column) => {
+      if (cell === 'O') holes.push(at(row, column));
+      else if (WAYPOINTS.includes(cell)) waypoints.push({ order: WAYPOINTS.indexOf(cell), point: at(row, column) });
+    })
+  );
+  const points = waypoints.sort((a, b) => a.order - b.order).map(({ point }) => point);
+  const start = points[0];
+  const goal = points.at(-1);
+  if (!start || !goal || start === goal) throw new Error('A labyrinth needs a start S and a goal G');
+
+  const route: Point[] = [start];
+  points.slice(1).forEach((point, i) => {
+    const from = points[i]!;
+    const steps = Math.max(1, Math.ceil(Math.hypot(point.x - from.x, point.z - from.z) / ROUTE_STEP));
+    for (let step = 1; step <= steps; step++) {
+      const share = step / steps;
+      route.push({ x: from.x + (point.x - from.x) * share, y: 0, z: from.z + (point.z - from.z) * share });
+    }
+  });
+
+  return {
+    boxes,
+    spawn: { ...start, y: 1 },
+    // Half sunk into a hole: the marble stays in sight, on the hole's red bottom.
+    fallHeight: -0.1,
+    target: goal,
+    targetRadius: 0.8,
+    route,
+    showRoute: true,
+    holes,
+  };
+}
+
+/** Easy: three wide lanes, four holes. */
+const EASY = [
+  '############################',
+  '#..........................#',
+  '#.............O............#',
+  '#..........................#',
+  '#..........................#',
+  '#...G..................4...#',
+  '#..........................#',
+  '#..........................#',
+  '#..........................#',
+  '####################.......#',
+  '#..........................#',
+  '#..........................#',
+  '#..........................#',
+  '#...2..................3...#',
+  '#..........................#',
+  '#..........................#',
+  '#......O......O............#',
+  '#..........................#',
+  '#.......####################',
+  '#..........................#',
+  '#..........................#',
+  '#..........................#',
+  '#...1.................S....#',
+  '#..........................#',
+  '#..........................#',
+  '#............O.............#',
+  '#..........................#',
+  '############################',
+];
+
+/** Medium: four narrow lanes up and down, eight holes at their edges. */
+const MEDIUM = [
+  '############################',
+  '#......#............#......#',
+  '#......#............#......#',
+  '#..S...#..3......4..#..G...#',
+  '#......#............#......#',
+  '#......#....O.......#......#',
+  '#......#............#......#',
+  '#......#......#.....#......#',
+  '#......#......#.....#....O.#',
+  '#......#......#.....#......#',
+  '#....O.#......#.....#......#',
+  '#......#......#.....#......#',
+  '#......#......#.....#......#',
+  '#......#......#.....#......#',
+  '#......#......#.....#......#',
+  '#......#......#.....#......#',
+  '#......#....O.#.....#......#',
+  '#......#......#.....#......#',
+  '#....O.#......#.....#....O.#',
+  '#......#......#.....#......#',
+  '#......#......#.....#......#',
+  '#.............#............#',
+  '#.............#............#',
+  '#..1......2...#..5.....6...#',
+  '#.............#............#',
+  '#......O......#.....O......#',
+  '#.............#............#',
+  '############################',
+];
+
+/** Hard: the easy board's lanes, lined with sixteen holes on both sides of the route. */
+const HARD = [
+  '############################',
+  '#..........................#',
+  '#......O.......O...........#',
+  '#..........................#',
+  '#..........................#',
+  '#...G..................4...#',
+  '#..........................#',
+  '#..........O.......O.......#',
+  '#..........................#',
+  '####################.....O.#',
+  '#..........................#',
+  '#.......O.....O.....O......#',
+  '#..........................#',
+  '#...2..................3...#',
+  '#..........................#',
+  '#..........................#',
+  '#..........O.....O.........#',
+  '#..........................#',
+  '#.O.....####################',
+  '#..........................#',
+  '#.....O.....O.......O......#',
+  '#..........................#',
+  '#...1...................S..#',
+  '#..........................#',
+  '#..........................#',
+  '#.......O.......O..........#',
+  '#..........................#',
+  '############################',
+];
+
 export const PARCOURS = parcours();
 export const ARENA = arena();
+export const LABYRINTHS: Record<Board, Level> = { easy: labyrinth(EASY), medium: labyrinth(MEDIUM), hard: labyrinth(HARD) };

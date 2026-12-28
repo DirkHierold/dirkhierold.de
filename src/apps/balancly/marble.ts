@@ -123,6 +123,14 @@ export class Marble {
     return hit !== null;
   }
 
+  /** Caught by a hole: straight down through its middle, all sideways motion gone. */
+  dropInto(hole: Point): void {
+    const { y } = this.rigidBody.translation();
+    this.rigidBody.setTranslation({ x: hole.x, y, z: hole.z }, true);
+    this.rigidBody.setLinvel({ x: 0, y: Math.min(0, this.rigidBody.linvel().y), z: 0 }, true);
+    this.rigidBody.setAngvel({ x: 0, y: 0, z: 0 }, true);
+  }
+
   reset(position: Point): void {
     this.rigidBody.setTranslation(position, true);
     this.rigidBody.setRotation({ x: 0, y: 0, z: 0, w: 1 }, true);

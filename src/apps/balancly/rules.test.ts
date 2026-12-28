@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { ARENA, PARCOURS, type Box, type Point } from '@/apps/balancly/levels';
-import { BALL_RADIUS, judge, newEnemy, nextTarget, type Roller } from '@/apps/balancly/rules';
+import { ARENA, BOARDS, LABYRINTHS, PARCOURS, type Box, type Point } from '@/apps/balancly/levels';
+import { BALL_RADIUS, HOLE_RADIUS, holeUnder, judge, newEnemy, nextTarget, type Roller } from '@/apps/balancly/rules';
 import { moveBouncing } from '@/game/math';
 
 const arena = ARENA;
@@ -82,6 +82,7 @@ describe('arena spawns', () => {
 const LEVELS = [
   ['arena', ARENA],
   ['parcours', PARCOURS],
+  ...BOARDS.map((board) => [`labyrinth ${board}`, LABYRINTHS[board]] as const),
 ] as const;
 
 describe.each(LEVELS)('level %s', (_, level) => {
@@ -116,4 +117,47 @@ it('makes the parcours a long one', () => {
   const route = PARCOURS.route!;
   const length = route.slice(1).reduce((sum, point, i) => sum + Math.hypot(point.x - route[i]!.x, point.z - route[i]!.z), 0);
   expect(length).toBeGreaterThan(150);
+});
+
+/** Shortest distance on the floor plane from a point to the footprint of a box. */
+const gapTo = (point: Point, { center, size }: Box) =>
+  Math.hypot(Math.max(0, Math.abs(point.x - center.x) - size.x / 2), Math.max(0, Math.abs(point.z - center.z) - size.z / 2));
+const floorDistance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
+
+describe.each(BOARDS)('labyrinth %s', (board) => {
+  const level = LABYRINTHS[board];
+  const holes = level.holes ?? [];
+  const walls = level.boxes.filter((box) => box.role === 'wall');
+
+  it('gets harder from board to board', () => {
+    const index = BOARDS.indexOf(board);
+    if (index > 0) expect(holes.length).toBeGreaterThan(LABYRINTHS[BOARDS[index - 1]!].holes!.length);
+  });
+
+  it('keeps its route clear of the holes', () => {
+    // Its centre this far from a hole's centre, the marble rolls past without being pulled in.
+    for (const point of level.route ?? []) {
+      for (const hole of holes) expect(floorDistance(point, hole), `hole at ${JSON.stringify(hole)}`).toBeGreaterThanOrEqual(HOLE_RADIUS + 0.3);
+    }
+  });
+
+  it('cuts its holes into open floor, away from the walls', () => {
+    for (const hole of holes) {
+      for (const wall of walls) expect(gapTo(hole, wall), `hole at ${JSON.stringify(hole)}`).toBeGreaterThan(HOLE_RADIUS);
+    }
+  });
+
+  it('catches the marble once its centre is over a hole, but not next to one', () => {
+    const hole = holes[0]!;
+    expect(holeUnder(level, marbleAt(hole.x + HOLE_RADIUS - 0.05, hole.z))).toBe(hole);
+    expect(holeUnder(level, marbleAt(hole.x + HOLE_RADIUS + 0.05, hole.z))).toBeNull();
+    expect(holeUnder(level, level.spawn)).toBeNull();
+    expect(holeUnder(PARCOURS, PARCOURS.spawn)).toBeNull();
+  });
+
+  it('loses once the marble drops through a hole', () => {
+    const hole = holes[0]!;
+    expect(judge(level, marbleAt(hole.x, hole.z), level.target, [])).toBe('none');
+    expect(judge(level, marbleAt(hole.x, hole.z, -1.2), level.target, [])).toBe('lost');
+  });
 });

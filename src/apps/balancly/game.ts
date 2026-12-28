@@ -11,7 +11,7 @@ import { LevelScene } from '@/apps/balancly/level';
 import type { Level } from '@/apps/balancly/levels';
 import { Marble } from '@/apps/balancly/marble';
 import { PhysicsWorld } from '@/apps/balancly/physics';
-import { judge, nextTarget } from '@/apps/balancly/rules';
+import { holeUnder, judge, nextTarget } from '@/apps/balancly/rules';
 
 export type GameStatus = 'ready' | 'playing' | 'won' | 'lost';
 export type Scores = { score: number; best: number };
@@ -197,6 +197,8 @@ export class Game {
     const tilt = this.controls.getTilt();
     this.physicsWorld.setGravity(tilt.x * TILT_FORCE, -9.81, tilt.z * TILT_FORCE);
     const simulated = this.physicsWorld.step(deltaTime);
+    const hole = holeUnder(level, this.marble.getPosition());
+    if (hole) this.marble.dropInto(hole);
     this.marble.update();
     if (level.field) this.enemies.update(level.field, deltaTime);
 

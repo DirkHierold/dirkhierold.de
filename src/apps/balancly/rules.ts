@@ -2,6 +2,10 @@ import { distance, randomRange, type Body, type Rect, type Vector2 } from '@/gam
 import type { Level, Point } from '@/apps/balancly/levels';
 
 export const BALL_RADIUS = 0.5;
+/** Holes in a labyrinth are a little wider than the marble, so it drops through. */
+export const HOLE_RADIUS = 0.6;
+/** A caught marble is held over its hole until it is this far below the floor. */
+const HOLE_DEPTH = 2;
 /** How far above or below the ring the marble may be and still count as inside. */
 const RING_HEIGHT_TOLERANCE = 1.5;
 /** On a parcours, the marble has fallen off once it is this far below the nearest point of the route. */
@@ -24,6 +28,14 @@ export function judge(level: Level, marble: Point, ring: Point, enemies: readonl
   const inRing =
     Math.abs(marble.y - ring.y) < RING_HEIGHT_TOLERANCE && distance(onFloor, { x: ring.x, y: ring.z }) < level.targetRadius;
   return inRing ? 'reached' : 'none';
+}
+
+/**
+ * The hole the marble is caught by: one its centre is over, while it is still at the floor. A real board
+ * would let a fast ball jump a hole; this one never does, so a hole on the way always counts.
+ */
+export function holeUnder({ holes }: Level, marble: Point): Point | null {
+  return holes?.find((hole) => marble.y > hole.y - HOLE_DEPTH && Math.hypot(marble.x - hole.x, marble.z - hole.z) < HOLE_RADIUS) ?? null;
 }
 
 /** True if the marble is far below the route point it is nearest to on the floor plane. */

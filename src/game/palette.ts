@@ -20,6 +20,12 @@ export type GamePalette = {
   block: string
   /** Eyes and mouths on the coloured characters. */
   face: string
+  /** Colours that must be told apart, e.g. Sortly's liquids; the first two are player yellow and enemy red. */
+  liquids: readonly string[]
+  /** Ice that freezes something; drawn see-through over it. */
+  ice: string
+  /** Cork and wood. */
+  cork: string
 }
 
 const SHARED = {
@@ -29,6 +35,9 @@ const SHARED = {
   hurt: "#ff0000",
   hazard: "#ff6666",
   face: "#000000",
+  liquids: ["#ffff00", "#ff6666", "#66a3ff", "#5cd68a", "#b88cff", "#ffa64d", "#4dd2e0", "#ff8fd1"],
+  ice: "#a8cdff",
+  cork: "#c9965f",
 }
 
 export const GAME_PALETTES: Record<GameTheme, GamePalette> = {

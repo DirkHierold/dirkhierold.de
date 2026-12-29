@@ -1,6 +1,11 @@
 import { randomRange, type Vector2 } from "@/game/math"
 import { gamePalette } from "@/game/palette"
 
+function defaultColors(): string[] {
+  const { player, target, enemy } = gamePalette()
+  return [player, target, enemy]
+}
+
 type Particle = Vector2 & { vx: number; vy: number; age: number; life: number; size: number; color: string }
 
 /** Seconds between two particles of a trail. */
@@ -22,10 +27,10 @@ export class Particles {
     }
   }
 
-  explode({ x, y }: Vector2): void {
-    const { player, target, enemy } = gamePalette()
-    const colors = [player, target, enemy]
-    for (let i = 0; i < 60; i++) {
+  /** A burst of squares, by default in the characters' colours. */
+  explode({ x, y }: Vector2, colors: readonly string[] = defaultColors(), count = 60): void {
+    const player = colors[0] ?? gamePalette().player
+    for (let i = 0; i < count; i++) {
       const angle = randomRange(0, Math.PI * 2)
       const speed = randomRange(30, 200)
       const color = colors[i % colors.length] ?? player

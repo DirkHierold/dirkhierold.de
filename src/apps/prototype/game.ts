@@ -158,7 +158,6 @@ export class Game {
     if (onSlime) this.approachSlime()
     else this.destination = { position: this.insideField(position), attack: false }
     this.taps.push({ position: onSlime ? { x: sprite.x, y: sprite.y } : position, attack: onSlime, time: 0 })
-    if ("vibrate" in navigator) navigator.vibrate(onSlime ? [15, 50, 15] : 10)
   }
 
   private approachSlime(): void {

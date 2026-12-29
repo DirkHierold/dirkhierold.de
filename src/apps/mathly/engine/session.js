@@ -3,9 +3,6 @@ import { completeDay, recordBaseline, recordLevel, recordTopicLevels } from './r
 import { retention } from './retention.js';
 import { overallLevel, recordTaskResult, topicLevel } from './skills.js';
 
-// A soft milestone every few tasks; the run itself never ends on its own.
-export const MILESTONE = 10;
-
 // focus: one task type for targeted practice, or null for the mixed run.
 /** @param {{ date: string, focus?: string | null, skills: Record<string, any> }} args */
 export const createSession = ({ date, focus = null, skills }) => ({

@@ -11,7 +11,6 @@ import {
   createSession,
   finishSession,
   nextSlot,
-  MILESTONE,
 } from "@/apps/mathly/engine/session.js"
 import { awardBadges, markBadgeSeen } from "@/apps/mathly/engine/badges.js"
 import { recordStepAnswer } from "@/apps/mathly/engine/stats-data.js"
@@ -220,9 +219,6 @@ export function useMathFeed(grade: Grade) {
           { errors: taskErrors.current },
           day
         )
-        if (session.index % MILESTONE === 0 && navigator.vibrate) {
-          navigator.vibrate([40, 60, 40])
-        }
         save()
         // Streak bonus first, then every badge reached so far (also those from the timer during the task).
         celebrations.current = [
@@ -236,11 +232,7 @@ export function useMathFeed(grade: Grade) {
       }
       rerender()
 
-      if (correct && !paused) {
-        window.setTimeout(advance, 450)
-      } else if (navigator.vibrate) {
-        navigator.vibrate(80)
-      }
+      if (correct && !paused) window.setTimeout(advance, 450)
     },
     [task, currentStep, locked, save, advance, rerender]
   )

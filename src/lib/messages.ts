@@ -11,10 +11,6 @@ export const t = createTranslator({
     sound: "Ton",
     themeToLight: "Zur hellen Darstellung wechseln",
     themeToDark: "Zur dunklen Darstellung wechseln",
-    hintPhone: "Handy",
-    hintTilt: "Gerät neigen",
-    hintDesktop: "Desktop",
-    hintKeys: "WASD / Pfeiltasten",
     notFound: "Diese Seite gibt es nicht.",
   },
   en: {
@@ -26,10 +22,6 @@ export const t = createTranslator({
     sound: "Sound",
     themeToLight: "Switch to the light theme",
     themeToDark: "Switch to the dark theme",
-    hintPhone: "Phone",
-    hintTilt: "Tilt the device",
-    hintDesktop: "Desktop",
-    hintKeys: "WASD / arrow keys",
     notFound: "This page does not exist.",
   },
 })

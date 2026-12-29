@@ -4,7 +4,7 @@ export const t = createTranslator({
   de: {
     description: "Ziehe den Helden zu allen Zielen",
     readyTitle: "Stirb nicht, Quadrat!",
-    readyText: "Ziehe den Helden mit dem Finger oder der Maus zu allen gelben Quadraten und wieder zurück.",
+    readyText: "Bring den Helden zu allen gelben Quadraten und wieder zurück.",
     play: "Spielen",
     level: "Level: {n}/{max}",
     deaths: "Tode: {n}",
@@ -16,7 +16,7 @@ export const t = createTranslator({
   en: {
     description: "Drag the hero to every target",
     readyTitle: "Don't die square!",
-    readyText: "Drag the hero with your finger or mouse to all yellow squares and back again.",
+    readyText: "Bring the hero to all yellow squares and back again.",
     play: "Play",
     level: "Level: {n}/{max}",
     deaths: "Deaths: {n}",

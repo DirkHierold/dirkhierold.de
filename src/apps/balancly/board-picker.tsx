@@ -77,12 +77,10 @@ type BoardFooterProps = {
   best: string;
   screen: GameScreen;
   onStart: () => void;
-  /** Extra content above the start button, e.g. <TiltControlHints />. */
-  children?: ReactNode;
 };
 
 /** Which board of how many, its holes and best times, and the start button. */
-export function BoardFooter({ board, holes, today, best, screen, onStart, children }: BoardFooterProps) {
+export function BoardFooter({ board, holes, today, best, screen, onStart }: BoardFooterProps) {
   const { actionIcon: ActionIcon } = screen;
   const stats = [
     [holes, t('holes')],
@@ -104,7 +102,6 @@ export function BoardFooter({ board, holes, today, best, screen, onStart, childr
           </div>
         ))}
       </dl>
-      {children}
       <Button size="lg" className="w-full" onClick={onStart} autoFocus>
         <ActionIcon data-icon="inline-start" />
         {screen.tone === 'primary' ? t('playBoard', { name: t(board) }) : screen.action}

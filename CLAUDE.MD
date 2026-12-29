@@ -31,7 +31,7 @@ Dirk Hierold's website and all his apps and games in ONE repo: a single Vite + R
 
 ### Rules for App Code
 - **Header**: use `AppHeader` from `@/components/app-header` (back link, title, theme toggle). No own headers; game scores belong in its `center` or `end`, not on the playing field. No restart buttons in any app: a run starts again from the `GameOverlay` card. Only exception: Sortly, a puzzle of levels, has undo (as often as you like) and restart-level icon buttons in its header's `end`, before `MusicButton`. Sub-pages of an app set `back` to their parent path (or a handler that saves first); `start` replaces back link + title, e.g. with a close button.
-- **Game screens**: start / win / game-over cards use `GameOverlay` from `@/components/game-overlay`; tilt games add `<TiltControlHints />`. Only exception: Balancly's labyrinth board carousel (see 2D games below).
+- **Game screens**: start / win / game-over cards use `GameOverlay` from `@/components/game-overlay`. Start cards name the goal only, no device-specific control hints (no finger / mouse, keys, tilt). Only exception: Balancly's labyrinth board carousel (see 2D games below).
 - **Game logic** stays framework-free in plain TS classes (`new Game(...)`, `dispose()`) that report state through callbacks; the React component owns all UI.
 - **Theme**: use `useTheme()` from `@/components/theme-provider`; never add a second ThemeProvider.
 - **Full-screen apps**: put `game-surface` (games: no touch gestures at all) or `app-surface` (other apps: no page scroll, pinch zoom kept) on the app's root element. NEVER style `html`/`body`/`#root` globally.
@@ -55,8 +55,8 @@ Dirk Hierold's website and all his apps and games in ONE repo: a single Vite + R
 ```bash
 npm test           # vitest run: all src/**/*.test.{js,ts,tsx} (also runs in CI before the build)
 npm run build      # tsc + vite build: the check to run after every change
-npm run preview    # serves dist/ at https://localhost:4173: run in the background, stop it after the check
-open https://localhost:4173   # or drive a headless browser
+npm run preview    # serves dist/ at http://localhost:4173: run in the background, stop it after the check
+open http://localhost:4173   # or drive a headless browser
 ```
 
 ### Dependency Management Workflow
@@ -78,7 +78,7 @@ npm install <package>@latest # update; then npm run build, fix issues, never dow
 - `src/apps/<slug>/` - one folder per app (currently: `balancly`, `mathly`, `chess`, `music`, `poke-zen`, `prototype`, `rescue`, `evade`, `dash`, `left-or-right`, `sortly`); larger apps keep their own `components/`, `hooks/`, `lib/` inside it and may have a spec (e.g. `src/apps/mathly/spec.md`)
 - `src/game/` - shared base of the canvas games: `game-view.tsx` (`GameView`, `useGame`, `GameStats`, `GameStat`, `MusicButton`), `music.ts` (the shared sound switch and game music: `useSoundSetting`, `useGameMusic`), `records.ts` (`BestResult`: best of today and of all time in localStorage), `field.ts`, `palette.ts` (the one game palette for light and dark, `onThemeChange`), `loop.ts`, `math.ts`, `shapes.ts` (player, target, enemy, block, spike), `particles.ts` (trails and bursts, in given colours or the characters'), `drag-control.ts`, `sound.ts`, `tilt.ts` (`TiltReference`: device tilt relative to the position at game start, used by Balancly)
 - `src/components/ui/` - shadcn components (add new ones with `npx shadcn@latest add <name>`)
-- `src/components/` - shared components: `app-header`, `game-overlay` (start/win/game-over card + `TiltControlHints`), `site-header`, `site-footer` (GitHub and email links), `theme-provider`, `theme-toggle`, `github-icon`
+- `src/components/` - shared components: `app-header`, `game-overlay` (start/win/game-over card), `site-header`, `site-footer` (GitHub and email links), `theme-provider`, `theme-toggle`, `github-icon`
 - `src/lib/` - `storage.ts` (namespaced localStorage keys), `i18n.ts` (browser language de/en, `createTranslator`), `app-meta.ts`, `last-page.ts` (reopens the last page), `utils.ts` (`cn`)
 - `src/hooks/` - `use-document-meta.ts` (per-page title/description), `use-theme-color-meta.ts`
 - `src/styles.css` - the one Tailwind theme (shadcn tokens, `success` and `series-1..5` colours, `app-surface`/`game-surface`, safe-area utilities, animations `pop`, `celebrate`, `shake`, `halo`, `progress`)

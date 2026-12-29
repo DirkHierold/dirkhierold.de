@@ -1,10 +1,9 @@
 import type { ReactNode } from "react"
-import { Keyboard, Smartphone, type LucideIcon } from "lucide-react"
+import type { LucideIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { cn } from "@/lib/utils"
-import { t } from "@/lib/messages"
 
 const TONES = {
   primary: "bg-primary/10 text-primary",
@@ -24,7 +23,7 @@ export type GameScreen = {
 type GameOverlayProps = {
   screen: GameScreen
   onAction: () => void
-  /** Extra content between description and action, e.g. <TiltControlHints />. */
+  /** Extra content between description and action, e.g. Balancly's mode switch. */
   children?: ReactNode
 }
 
@@ -49,26 +48,6 @@ export function GameOverlay({ screen, onAction, children }: GameOverlayProps) {
           </Button>
         </CardFooter>
       </Card>
-    </div>
-  )
-}
-
-/** Control hints for tilt games: tilt on the phone, WASD / arrow keys on the desktop. */
-export function TiltControlHints() {
-  return (
-    <div className="grid grid-cols-2 gap-2 text-xs">
-      <ControlHint icon={Smartphone} title={t("hintPhone")} text={t("hintTilt")} />
-      <ControlHint icon={Keyboard} title={t("hintDesktop")} text={t("hintKeys")} />
-    </div>
-  )
-}
-
-function ControlHint({ icon: Icon, title, text }: { icon: LucideIcon; title: string; text: string }) {
-  return (
-    <div className="flex flex-col items-center gap-1 rounded-lg bg-muted p-3 text-center">
-      <Icon className="size-5 text-muted-foreground" aria-hidden="true" />
-      <span className="font-semibold">{title}</span>
-      <span className="text-muted-foreground">{text}</span>
     </div>
   )
 }

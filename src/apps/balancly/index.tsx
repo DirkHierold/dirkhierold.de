@@ -9,7 +9,7 @@ import { formatTime } from '@/apps/balancly/lib/time';
 import { t } from '@/apps/balancly/lib/i18n';
 import { meta } from '@/apps/balancly/meta';
 import { AppHeader } from '@/components/app-header';
-import { GameOverlay, TiltControlHints, type GameScreen } from '@/components/game-overlay';
+import { GameOverlay, type GameScreen } from '@/components/game-overlay';
 import { Button } from '@/components/ui/button';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { GameStat, GameStats, MusicButton } from '@/game/game-view';
@@ -219,10 +219,7 @@ export default function BalanclyApp() {
           {picking && <BoardArrows board={board} onChange={changeBoard} />}
           {!picking && screen && (
             <GameOverlay screen={screen} onAction={start}>
-              <div className="flex flex-col gap-4">
-                {modeToggle}
-                {status === 'ready' && <TiltControlHints />}
-              </div>
+              {modeToggle}
             </GameOverlay>
           )}
         </div>
@@ -234,9 +231,7 @@ export default function BalanclyApp() {
             best={timeOrDash(bests.ever)}
             screen={screen}
             onStart={start}
-          >
-            {status === 'ready' && <TiltControlHints />}
-          </BoardFooter>
+          />
         )}
       </main>
     </div>

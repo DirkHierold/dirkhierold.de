@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 
-import { buzz } from "@/apps/poke-zen/lib/buzz"
 import { pickReward } from "@/apps/poke-zen/lib/pokemon"
 import {
   SESSION_SECONDS,
@@ -92,9 +91,8 @@ export function usePokeZen() {
     addCaught(pokemon)
     setCaught(getCaught())
     setLatest(pokemon)
-    if (game === "ECO") buzz()
     show("SUCCESS", pokemon)
-  }, [running, seconds, pokemon, game, show])
+  }, [running, seconds, pokemon, show])
 
   // The screen stays on during a catch: a locked phone would end it.
   useEffect(() => {

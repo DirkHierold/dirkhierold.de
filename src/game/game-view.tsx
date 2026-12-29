@@ -1,11 +1,8 @@
-import { Volume2, VolumeX, type LucideIcon } from "lucide-react"
-import { useEffect, useRef, type MouseEvent, type ReactNode, type RefObject } from "react"
+import type { LucideIcon } from "lucide-react"
+import { useEffect, useRef, type ReactNode, type RefObject } from "react"
 
 import { AppHeader } from "@/components/app-header"
-import { Button } from "@/components/ui/button"
-import type { SoundSetting } from "@/game/music"
 import { useDocumentMeta } from "@/hooks/use-document-meta"
-import { t } from "@/lib/messages"
 
 /** Creates the game once the canvas exists and disposes it on unmount; `create` is only read on mount. */
 export function useGame<Game extends { dispose: () => void }>(create: (canvas: HTMLCanvasElement) => Game) {
@@ -77,23 +74,5 @@ export function GameStat({ icon: Icon, label, compact = false, children }: GameS
       <Icon className={compact ? "size-3 text-muted-foreground" : "size-4 text-muted-foreground"} aria-hidden="true" />
       {children}
     </span>
-  )
-}
-
-/** Keeps the space bar for the game after a click. */
-function blurAfter(action: () => void) {
-  return (event: MouseEvent<HTMLButtonElement>) => {
-    event.currentTarget.blur()
-    action()
-  }
-}
-
-/** The games' one sound switch (see `useGameMusic` / `useSoundSetting` in `@/game/music`). */
-export function MusicButton({ on, toggle }: SoundSetting) {
-  const Icon = on ? Volume2 : VolumeX
-  return (
-    <Button variant="outline" size="icon" aria-pressed={on} aria-label={t("sound")} onClick={blurAfter(toggle)}>
-      <Icon />
-    </Button>
   )
 }

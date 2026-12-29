@@ -5,8 +5,7 @@ import { Game } from "@/apps/prototype/game"
 import { t } from "@/apps/prototype/lib/i18n"
 import { meta } from "@/apps/prototype/meta"
 import { GameOverlay, type GameScreen } from "@/components/game-overlay"
-import { GameView, MusicButton, useGame } from "@/game/game-view"
-import { useSoundSetting } from "@/game/music"
+import { GameView, useGame } from "@/game/game-view"
 
 type Status = "ready" | "playing" | "over"
 
@@ -31,13 +30,7 @@ const SCREENS: Record<Exclude<Status, "playing">, GameScreen> = {
 
 export default function PrototypeApp() {
   const [status, setStatus] = useState<Status>("ready")
-  // Prototype keeps its own music and effects; the shared switch mutes all of them.
-  const sound = useSoundSetting((on) => gameRef.current?.setSoundOn(on))
-  const { canvasRef, gameRef } = useGame((canvas) => {
-    const game = new Game(canvas, { onGameOver: () => setStatus("over") })
-    game.setSoundOn(sound.on)
-    return game
-  })
+  const { canvasRef, gameRef } = useGame((canvas) => new Game(canvas, { onGameOver: () => setStatus("over") }))
 
   const start = () => {
     gameRef.current?.start()
@@ -45,7 +38,7 @@ export default function PrototypeApp() {
   }
 
   return (
-    <GameView title={meta.title} canvasRef={canvasRef} end={<MusicButton {...sound} />}>
+    <GameView title={meta.title} canvasRef={canvasRef}>
       {status !== "playing" && <GameOverlay screen={SCREENS[status]} onAction={start} />}
     </GameView>
   )

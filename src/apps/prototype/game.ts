@@ -6,7 +6,6 @@ import { GameLoop } from "@/game/loop"
 import { circleHitsRect, clamp, distance, randomInt, type Body, type Vector2 } from "@/game/math"
 import { gamePalette } from "@/game/palette"
 import { Particles } from "@/game/particles"
-import { Sound, type Voice } from "@/game/sound"
 
 type PlayerState = "idle" | "run" | "attack" | "hurt" | "death"
 type SlimeState = "idle" | "attack" | "death"
@@ -29,15 +28,6 @@ const APPROACH = 1.1
 const HEART_FRAME_TIME = 0.2
 /** Seconds a tap stays visible. */
 const TAP_TIME = 0.4
-
-const AUDIO = "/game-assets/audios"
-const SOUNDS = {
-  music: `${AUDIO}/Magic Elderwood Forest - Overworld.mp3`,
-  swings: [`${AUDIO}/swing.wav`, `${AUDIO}/swing2.wav`, `${AUDIO}/swing3.wav`],
-  blood: `${AUDIO}/blood.wav`,
-  footstep: `${AUDIO}/footstep.ogg`,
-  lose: `${AUDIO}/Lose vol. 1.wav`,
-} as const
 
 const VECTORS: Record<Direction, Vector2> = {
   down: { x: 0, y: 1 },
@@ -64,9 +54,6 @@ export class Game {
   private loop = new GameLoop((deltaTime) => this.update(deltaTime))
   private pictures = new Pictures(() => this.draw())
   private particles = new Particles()
-  private sound = new Sound()
-  private music: Voice | null = null
-  private footsteps: Voice | null = null
   /** A finger reaches a little less far than a mouse. */
   private reach = window.matchMedia("(pointer: coarse)").matches ? 50 : 60
   private size = { width: 0, height: 0 }
@@ -87,24 +74,15 @@ export class Game {
     this.draw()
   }
 
-  /** Starts a new run. Call from a tap handler: it unlocks audio on iOS. */
+  /** Starts a new run. */
   start(): void {
     this.reset()
-    this.sound.unlock([...SOUNDS.swings, SOUNDS.blood, SOUNDS.footstep, SOUNDS.lose])
-    this.music?.stop()
-    this.music = this.sound.play(SOUNDS.music, { volume: 0.5, loop: true })
     this.field.surface.addEventListener("pointerdown", this.onPointerDown)
     this.loop.start()
   }
 
-  /** Mutes or unmutes music and effects; the music continues where it was muted. */
-  setSoundOn(on: boolean): void {
-    this.sound.setPaused(!on)
-  }
-
   dispose(): void {
     this.stop()
-    this.sound.dispose()
     this.field.dispose()
   }
 
@@ -223,7 +201,6 @@ export class Game {
       this.updateSlime(deltaTime)
       this.checkHits()
     }
-    this.updateFootsteps()
     this.draw(deltaTime)
   }
 
@@ -257,7 +234,6 @@ export class Game {
     this.state = "attack"
     this.player.direction = directionTo(this.player, this.slime.sprite)
     this.player.play(PLAYER.attack)
-    this.sound.play(SOUNDS.swings[randomInt(0, SOUNDS.swings.length)] ?? SOUNDS.swings[0])
   }
 
   private updateSlime(deltaTime: number): void {
@@ -322,7 +298,6 @@ export class Game {
   private killSlime(): void {
     this.slime.state = "death"
     this.slime.sprite.play(SLIMES[this.slime.type].death)
-    this.sound.play(SOUNDS.blood, { volume: 0.3 })
   }
 
   private hurt(push: number, shakeTime: number, shakeIntensity: number): void {
@@ -347,19 +322,8 @@ export class Game {
     this.state = "death"
     this.destination = null
     player.play(PLAYER.death)
-    this.music?.stop()
-    this.sound.play(SOUNDS.lose)
   }
 
-  private updateFootsteps(): void {
-    const running = this.state === "run"
-    if (running && !this.footsteps) {
-      this.footsteps = this.sound.play(SOUNDS.footstep, { volume: 0.3, rate: 1.3, loop: true })
-    } else if (!running) {
-      this.footsteps?.stop()
-      this.footsteps = null
-    }
-  }
 
   private draw(deltaTime = 0): void {
     // The field and the pictures may report before the game is set up.

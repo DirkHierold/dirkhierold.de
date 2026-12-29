@@ -5,8 +5,7 @@ import { Game } from "@/apps/dash/game"
 import { t } from "@/apps/dash/lib/i18n"
 import { meta } from "@/apps/dash/meta"
 import { GameOverlay, type GameScreen } from "@/components/game-overlay"
-import { GameStat, GameStats, GameView, MusicButton, useGame } from "@/game/game-view"
-import { useGameMusic } from "@/game/music"
+import { GameStat, GameStats, GameView, useGame } from "@/game/game-view"
 import { BestResult } from "@/game/records"
 
 type Status = "ready" | "playing" | "won"
@@ -37,15 +36,10 @@ export default function DashApp() {
   const [attempt, setAttempt] = useState(1)
   const [progress, setProgress] = useState(0)
   const [todayBest, setTodayBest] = useState(() => bestPercent.bests.today ?? 0)
-  const music = useGameMusic()
   const { canvasRef, gameRef } = useGame(
     (canvas) =>
       new Game(canvas, {
-        // The music starts over with every attempt.
-        onAttempt: (n) => {
-          setAttempt(n)
-          music.play()
-        },
+        onAttempt: setAttempt,
         onProgress: (percent) => {
           setProgress(percent)
           if (bestPercent.beats(percent, bestPercent.bests.today)) setTodayBest(bestPercent.submit(percent).today ?? percent)
@@ -69,7 +63,6 @@ export default function DashApp() {
           <GameStat icon={CalendarCheck} label={t("todayBest", { n: todayBest })}>{todayBest} %</GameStat>
         </GameStats>
       }
-      end={<MusicButton {...music} />}
     >
       {status !== "playing" && <GameOverlay screen={status === "ready" ? READY : won(attempt)} onAction={start} />}
     </GameView>

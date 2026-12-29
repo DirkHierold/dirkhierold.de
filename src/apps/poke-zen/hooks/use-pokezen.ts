@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 
-import { chime } from "@/apps/poke-zen/lib/chime"
+import { buzz } from "@/apps/poke-zen/lib/buzz"
 import { pickReward } from "@/apps/poke-zen/lib/pokemon"
 import {
   SESSION_SECONDS,
@@ -92,7 +92,7 @@ export function usePokeZen() {
     addCaught(pokemon)
     setCaught(getCaught())
     setLatest(pokemon)
-    if (game === "ECO") chime()
+    if (game === "ECO") buzz()
     show("SUCCESS", pokemon)
   }, [running, seconds, pokemon, game, show])
 

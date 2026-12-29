@@ -12,8 +12,7 @@ import { AppHeader } from '@/components/app-header';
 import { GameOverlay, type GameScreen } from '@/components/game-overlay';
 import { Button } from '@/components/ui/button';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
-import { GameStat, GameStats, MusicButton } from '@/game/game-view';
-import { useGameMusic } from '@/game/music';
+import { GameStat, GameStats } from '@/game/game-view';
 import { BestResult, type Bests } from '@/game/records';
 import { useDocumentMeta } from '@/hooks/use-document-meta';
 import { storageKey } from '@/lib/storage';
@@ -99,7 +98,6 @@ export default function BalanclyApp() {
   const timeRef = useRef(0);
   /** The record the running level counts for: the game's callbacks are created once. */
   const bestTimeRef = useRef(bestTimeFor(mode, board));
-  const music = useGameMusic();
 
   useEffect(() => {
     const container = containerRef.current;
@@ -155,7 +153,6 @@ export default function BalanclyApp() {
   };
 
   const start = () => {
-    music.play();
     void gameRef.current?.start();
   };
   const playing = status === 'playing';
@@ -200,12 +197,9 @@ export default function BalanclyApp() {
           </GameStats>
         }
         end={
-          <>
-            <MusicButton {...music} />
-            <Button variant="outline" size="icon" className="font-semibold" onClick={toggleView} aria-label={view === '2d' ? t('view3d') : t('view2d')}>
-              {view === '2d' ? '3D' : '2D'}
-            </Button>
-          </>
+          <Button variant="outline" size="icon" className="font-semibold" onClick={toggleView} aria-label={view === '2d' ? t('view3d') : t('view2d')}>
+            {view === '2d' ? '3D' : '2D'}
+          </Button>
         }
       />
       <main className="flex min-h-0 flex-1 flex-col">

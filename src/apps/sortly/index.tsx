@@ -11,8 +11,7 @@ import { t } from "@/apps/sortly/lib/i18n"
 import { meta } from "@/apps/sortly/meta"
 import { GameOverlay, type GameScreen } from "@/components/game-overlay"
 import { Button } from "@/components/ui/button"
-import { GameStat, GameStats, GameView, MusicButton, useGame } from "@/game/game-view"
-import { useGameMusic } from "@/game/music"
+import { GameStat, GameStats, GameView, useGame } from "@/game/game-view"
 import { storageKey } from "@/lib/storage"
 
 type Status = "ready" | "intro" | "playing" | "won" | "stuck"
@@ -71,7 +70,6 @@ export default function SortlyApp() {
   const [status, setStatus] = useState<Status>("ready")
   const [progress, setProgress] = useState<Progress>(() => ({ level: savedLevel(), moves: 0, canUndo: false, hint: null }))
   const [wonMoves, setWonMoves] = useState(0)
-  const music = useGameMusic()
   const { canvasRef, gameRef } = useGame(
     (canvas) =>
       new Game(canvas, savedLevel(), {
@@ -103,10 +101,7 @@ export default function SortlyApp() {
   }
 
   const actions: Record<Exclude<Status, "playing">, () => void> = {
-    ready: () => {
-      music.play()
-      begin(progress.level)
-    },
+    ready: () => begin(progress.level),
     intro: play,
     won: () => {
       gameRef.current?.next()
@@ -163,7 +158,6 @@ export default function SortlyApp() {
           >
             <RotateCcw />
           </Button>
-          <MusicButton {...music} />
         </>
       }
     >

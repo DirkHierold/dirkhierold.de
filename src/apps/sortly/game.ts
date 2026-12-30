@@ -34,11 +34,14 @@ type PourAnimation = { before: Board; pour: Pour; time: number; poured: boolean 
 type KeyFlight = { from: number; to: number; color: number; time: number }
 
 // Design units (the phial is 56 wide) and seconds.
-const GAP = 22
-const ROW_GAP = 76
+const GAP = 18
+/** Shelf plus room for a lifted tube and its vault above the next row. */
+const ROW_GAP = 58
 /** Room above the top row for a lifted tube and its cork. */
-const HEADROOM = 56
-const MARGIN = 18
+const HEADROOM = 40
+const MARGIN = 12
+/** The shelf below a row, from the phials' bottom to its lower edge. */
+const SHELF = 18
 const LIFT = 26
 const MAX_SCALE = 1.5
 const FLY_TIME = 0.18
@@ -188,17 +191,21 @@ export class Game {
     this.events.onProgress({ level: this.level, moves: this.moves, canUndo: this.history.length > 0, hint })
   }
 
-  /** Rows of phials, as large as fit, on shelves. */
+  /** Rows of phials on shelves: as many rows as make the phials largest. */
   private layout(): void {
     const { width, height } = this.field
     const tubes = this.board.tubes
-    const rowCount = tubes.length <= 5 ? 1 : tubes.length <= 10 ? 2 : 3
-    const perRow = Math.ceil(tubes.length / rowCount)
-    const rows = Array.from({ length: rowCount }, (_, row) => tubes.slice(row * perRow, (row + 1) * perRow))
-    const rowHeights = rows.map((row) => Math.max(...row.map((tube) => tubeHeight(tube.capacity))))
-    const designWidth = perRow * TUBE_WIDTH + (perRow - 1) * GAP + 2 * MARGIN
-    const designHeight = HEADROOM + rowHeights.reduce((sum, h) => sum + h, 0) + (rowCount - 1) * ROW_GAP + 2 * MARGIN
-    const scale = Math.min(width / designWidth, height / designHeight, MAX_SCALE)
+    const arrangement = (rowCount: number) => {
+      const perRow = Math.ceil(tubes.length / rowCount)
+      const rows = Array.from({ length: rowCount }, (_, row) => tubes.slice(row * perRow, (row + 1) * perRow))
+      const rowHeights = rows.map((row) => Math.max(...row.map((tube) => tubeHeight(tube.capacity))))
+      const designWidth = perRow * TUBE_WIDTH + (perRow - 1) * GAP + 2 * MARGIN
+      const designHeight = HEADROOM + rowHeights.reduce((sum, h) => sum + h, 0) + (rowCount - 1) * ROW_GAP + SHELF + 2 * MARGIN
+      return { rows, rowHeights, designHeight, scale: Math.min(width / designWidth, height / designHeight, MAX_SCALE) }
+    }
+    const rowCounts = [1, 2, 3, 4].filter((count) => count <= tubes.length && Math.ceil(tubes.length / count) * (count - 1) < tubes.length)
+    const best = rowCounts.map(arrangement).reduce((a, b) => (b.scale > a.scale + 0.001 ? b : a))
+    const { rows, rowHeights, designHeight, scale } = best
     this.scale = scale
     let bottom = (height - designHeight * scale) / 2 + (MARGIN + HEADROOM) * scale
     this.slots = []

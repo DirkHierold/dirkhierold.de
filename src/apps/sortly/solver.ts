@@ -38,16 +38,16 @@ function movesOf(board: Board): Move[] {
 
 /**
  * Searches a way to sort the board (depth first, every position once), knowing the hidden colours.
- * Returns the moves and how many positions it looked at, or null if there is none within `limit` positions.
+ * Returns the moves, or null if there is none within `limit` positions.
  */
-export function search(board: Board, limit = 60_000): { moves: Move[]; explored: number } | null {
+export function solve(board: Board, limit = 60_000): Move[] | null {
   const seen = new Set<string>([keyOf(board)])
   const path: Move[] = []
   const stack: { board: Board; moves: Move[] }[] = [{ board, moves: movesOf(board) }]
   while (stack.length > 0) {
     const frame = stack[stack.length - 1]
     if (!frame) break
-    if (isSolved(frame.board)) return { moves: path, explored: seen.size }
+    if (isSolved(frame.board)) return path
     const move = frame.moves.shift()
     if (!move) {
       stack.pop()
@@ -64,9 +64,4 @@ export function search(board: Board, limit = 60_000): { moves: Move[]; explored:
     stack.push({ board: result.board, moves: movesOf(result.board) })
   }
   return null
-}
-
-/** The moves that sort the board, or null. */
-export function solve(board: Board, limit?: number): Move[] | null {
-  return search(board, limit)?.moves ?? null
 }

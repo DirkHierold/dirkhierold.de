@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { createLevel, FEATURE_LEVELS, FEATURES, HARDEST_LEVEL, introOf, planOf } from "@/apps/sortly/levels"
+import { createLevel, emptiableCount, FEATURE_LEVELS, FEATURES, HARDEST_LEVEL, introOf, planOf } from "@/apps/sortly/levels"
 import {
   boardToText, canPour, hasMove, isLocked, isSealed, isSolved, pour, topRun, type Board, type Tube,
 } from "@/apps/sortly/rules"
@@ -150,9 +150,19 @@ describe("levels", () => {
     expect(filled.some((t) => t.layers.slice(0, -1).some((l) => !l.hidden) && t.layers.some((l) => l.hidden))).toBe(true)
   })
 
-  it("gets harder up to the hardest stage", () => {
-    expect(planOf(HARDEST_LEVEL).colors).toBe(10)
-    expect(planOf(HARDEST_LEVEL).features.filter((f) => f !== "hidden")).toHaveLength(3)
-    expect(planOf(HARDEST_LEVEL).minEffort).toBeGreaterThan(planOf(50).minEffort)
+  it("has every feature at once on the hardest stage", () => {
+    for (const level of [HARDEST_LEVEL, 137, 200]) {
+      expect(planOf(level).colors).toBe(10)
+      expect([...planOf(level).features].sort()).toEqual([...FEATURES].sort())
+    }
+  })
+
+  it.each([HARDEST_LEVEL, 124, 150, 200])("level %i starts without an empty phial and lets at most one be emptied", (level) => {
+    const b = createLevel(level)
+    expect(b.tubes.every((t) => t.layers.length > 0)).toBe(true)
+    expect(emptiableCount(b)).toBeLessThanOrEqual(1)
+    // The fixed phial holds one colour only, as nothing ever leaves it.
+    const stand = b.tubes.find((t) => t.fixed)
+    expect(new Set(stand?.layers.map((l) => l.color)).size).toBe(1)
   })
 })

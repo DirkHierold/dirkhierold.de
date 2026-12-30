@@ -1,5 +1,5 @@
-import { isSealed, type Board, type Layer, type Tube } from "@/apps/sortly/rules"
-import { search } from "@/apps/sortly/solver"
+import { canPour, isSealed, isUsable, topRun, type Board, type Layer, type Tube } from "@/apps/sortly/rules"
+import { solve } from "@/apps/sortly/solver"
 
 export type Feature = "hidden" | "ice" | "small" | "lock" | "key" | "fixed"
 
@@ -62,25 +62,23 @@ export type LevelPlan = {
   hiddenShare: number
   /** How many vaults with keys, if the level has keys. */
   keys: number
-  /**
-   * How many positions the solver must look at before it finds the way: the more dead ends, the harder.
-   * (Its solutions are always long, so their length says little.)
-   */
-  minEffort: number
+  /** No phial starts empty: the room of two phials is spread over all of them, so the player must make room first. */
+  uneven: boolean
 }
 
 /** The first level of each step and what it brings: harder step by step, see the design's difficulty table. */
-const STEPS: { from: number; colors: number; hiddenShare: number; extras: [number, number]; minEffort: number }[] = [
-  { from: 1, colors: 2, hiddenShare: 0, extras: [0, 0], minEffort: 3 },
-  { from: 5, colors: 5, hiddenShare: 0, extras: [0, 0], minEffort: 16 },
-  { from: 8, colors: 6, hiddenShare: 0.25, extras: [0, 0], minEffort: 24 },
-  { from: 15, colors: 6, hiddenShare: 0.3, extras: [0, 1], minEffort: 22 },
-  { from: 25, colors: 7, hiddenShare: 0.3, extras: [0, 1], minEffort: 28 },
-  { from: 35, colors: 7, hiddenShare: 0.35, extras: [1, 2], minEffort: 32 },
-  { from: 45, colors: 8, hiddenShare: 0.35, extras: [1, 2], minEffort: 40 },
-  { from: 55, colors: 8, hiddenShare: 0.4, extras: [2, 2], minEffort: 34 },
-  { from: 80, colors: 9, hiddenShare: 0.45, extras: [2, 3], minEffort: 60 },
-  { from: HARDEST_LEVEL, colors: 10, hiddenShare: 0.5, extras: [3, 3], minEffort: 100 },
+const STEPS: { from: number; colors: number; hiddenShare: number; extras: [number, number] }[] = [
+  { from: 1, colors: 2, hiddenShare: 0, extras: [0, 0] },
+  { from: 5, colors: 5, hiddenShare: 0, extras: [0, 0] },
+  { from: 8, colors: 6, hiddenShare: 0.25, extras: [0, 0] },
+  { from: 15, colors: 6, hiddenShare: 0.3, extras: [0, 1] },
+  { from: 25, colors: 7, hiddenShare: 0.3, extras: [0, 1] },
+  { from: 35, colors: 7, hiddenShare: 0.35, extras: [1, 2] },
+  { from: 45, colors: 8, hiddenShare: 0.35, extras: [1, 2] },
+  { from: 55, colors: 8, hiddenShare: 0.4, extras: [2, 2] },
+  { from: 80, colors: 9, hiddenShare: 0.45, extras: [2, 3] },
+  // Every feature at once.
+  { from: HARDEST_LEVEL, colors: 10, hiddenShare: 0.5, extras: [5, 5] },
 ]
 
 /** How many colours and which features a level has: harder step by step, features from their level on. */
@@ -106,12 +104,12 @@ export function planOf(level: number, random: Random = randomOf(level * 7919)): 
     features: [...(hidden ? (["hidden"] as Feature[]) : []), ...extras],
     hiddenShare: step.hiddenShare,
     keys: level >= 80 ? 1 + pick(random, 2) : 1,
-    minEffort: step.minEffort,
+    uneven: level >= HARDEST_LEVEL,
   }
 }
 
 function build(level: number, plan: LevelPlan, random: Random): Board {
-  const { colors, features, hiddenShare, keys } = plan
+  const { colors, features, hiddenShare, keys, uneven } = plan
   // Small tubes hold a colour with fewer layers; they are full at the start like the others.
   const capacities = Array.from({ length: colors }, () => CAPACITY)
   if (features.includes("small")) {
@@ -124,13 +122,40 @@ function build(level: number, plan: LevelPlan, random: Random): Board {
     counts.flatMap((count, color) => Array.from({ length: count }, () => ({ color, hidden: false }))),
     random
   )
-  const tubes: Tube[] = capacities.map((capacity) => ({ ...tube([], capacity), layers: layers.splice(0, capacity) }))
-  const filled = tubes.slice()
-  // A fixed phial takes one of the two empty ones from its introduction on, so it makes levels harder.
   const fixed = features.includes("fixed")
-  const empties = level <= 2 ? 1 : fixed && level > FEATURE_LEVELS.fixed ? 1 : 2
-  for (let i = 0; i < empties; i++) tubes.push(tube([]))
-  if (fixed) tubes.push({ ...tube([]), fixed: true })
+  let tubes: Tube[]
+  let filled: Tube[]
+  if (uneven) {
+    // Two more phials than colours, none empty: the fixed one starts with one or two layers of a single colour
+    // (nothing ever leaves it), the others get random heights.
+    const extra = fixed ? [] : [CAPACITY]
+    let stand: Tube | null = null
+    if (fixed) {
+      const choices = counts.map((_, c) => c).filter((c) => (counts[c] ?? 0) >= 2)
+      const color = choices[pick(random, choices.length)] ?? 0
+      const base = layers.filter((layer) => layer.color === color).slice(0, 1 + pick(random, 2))
+      for (const layer of base) layers.splice(layers.indexOf(layer), 1)
+      stand = { ...tube([]), layers: base, fixed: true }
+    }
+    const sizes = [...capacities, CAPACITY, ...extra]
+    const fills = sizes.slice()
+    let spare = fills.reduce((sum, fill) => sum + fill, 0) - layers.length
+    while (spare > 0) {
+      const index = pick(random, fills.length)
+      if ((fills[index] ?? 0) <= 1) continue
+      fills[index] = (fills[index] ?? 0) - 1
+      spare--
+    }
+    filled = sizes.map((capacity, index) => ({ ...tube([], capacity), layers: layers.splice(0, fills[index] ?? 0) }))
+    tubes = stand ? [...filled, stand] : filled.slice()
+  } else {
+    tubes = capacities.map((capacity) => ({ ...tube([], capacity), layers: layers.splice(0, capacity) }))
+    filled = tubes.slice()
+    // A fixed phial takes one of the two empty ones from its introduction on, so it makes levels harder.
+    const empties = level <= 2 ? 1 : fixed && level > FEATURE_LEVELS.fixed ? 1 : 2
+    for (let i = 0; i < empties; i++) tubes.push(tube([]))
+    if (fixed) tubes.push({ ...tube([]), fixed: true })
+  }
 
   if (features.includes("hidden")) {
     // Hidden layers lie anywhere below the top, a few in every phial.
@@ -176,16 +201,24 @@ export function candidateOf(level: number, attempt: number): Board {
   return build(level, planOf(level), randomOf(level * 104729 + attempt * 7))
 }
 
+/** How many phials could be poured out completely with one move. */
+export function emptiableCount(board: Board): number {
+  return board.tubes.filter((t, from) => {
+    if (t.layers.length === 0 || !isUsable(board, from) || topRun(t) !== t.layers.length) return false
+    return board.tubes.some((target, to) => canPour(board, from, to) && target.capacity - target.layers.length >= t.layers.length)
+  }).length
+}
+
 /** Builds level `level` (1, 2, …): the same board every time, always solvable. */
 export function createLevel(level: number): Board {
   if (level <= 1) return structuredClone(TUTORIAL)
-  const { minEffort } = planOf(level)
+  const { uneven } = planOf(level)
   for (let attempt = 0; ; attempt++) {
     const board = candidateOf(level, attempt)
     if (board.tubes.some((_, index) => isSealed(board, index))) continue
+    // With no empty phial, at most one can be emptied right away: the player has to work for the room.
+    if (uneven && emptiableCount(board) > 1) continue
     // Boards the solver cannot sort quickly are dropped, so building stays fast on a phone.
-    const result = search(board, SEARCH_LIMIT)
-    // Should a level be too easy again and again, the next solvable one is taken.
-    if (result && (result.explored >= minEffort || attempt >= 40)) return board
+    if (solve(board, SEARCH_LIMIT)) return board
   }
 }

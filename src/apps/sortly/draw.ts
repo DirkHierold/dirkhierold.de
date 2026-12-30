@@ -3,8 +3,8 @@ import type { GamePalette } from "@/game/palette"
 /** A phial is designed at this width; its height depends on how many layers it holds. */
 export const TUBE_WIDTH = 56
 export const LAYER_HEIGHT = 32
-/** Room above the liquid: the neck and the shoulders. */
-const NECK = 38
+/** Room above the liquid: the neck only, so a full phial looks full (the liquid reaches into the shoulders). */
+const NECK = 22
 const BOTTOM = 4
 
 export function tubeHeight(capacity: number): number {

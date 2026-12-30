@@ -168,6 +168,9 @@ function build(level: number, plan: LevelPlan, random: Random): Board {
   return { tubes, counts }
 }
 
+/** Positions the solver may look at per try; accepted levels need far fewer. */
+const SEARCH_LIMIT = 1500
+
 /** One try at building a level; the same for the same level and attempt. */
 export function candidateOf(level: number, attempt: number): Board {
   return build(level, planOf(level), randomOf(level * 104729 + attempt * 7))
@@ -180,7 +183,8 @@ export function createLevel(level: number): Board {
   for (let attempt = 0; ; attempt++) {
     const board = candidateOf(level, attempt)
     if (board.tubes.some((_, index) => isSealed(board, index))) continue
-    const result = search(board)
+    // Boards the solver cannot sort quickly are dropped, so building stays fast on a phone.
+    const result = search(board, SEARCH_LIMIT)
     // Should a level be too easy again and again, the next solvable one is taken.
     if (result && (result.explored >= minEffort || attempt >= 40)) return board
   }

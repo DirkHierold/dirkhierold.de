@@ -1,6 +1,6 @@
 /**
  * One layer of liquid; `color` indexes `gamePalette().liquids`. Hidden layers show their colour once on top.
- * `key` is the colour of a key inside the layer: once the layer is poured out of its tube, the key opens the vault of that colour.
+ * `key` is the colour of a key inside the layer: once the layer is poured out of its tube, the key opens the vaults of that colour.
  */
 export type Layer = { color: number; hidden: boolean; key?: number }
 
@@ -10,12 +10,14 @@ export type Tube = {
   capacity: number
   /** Moves until the tube thaws; 0 = not frozen. */
   ice: number
-  /** The colour that unlocks the tube once it is sorted; null = not locked. */
+  /** The colour that unlocks the tube once it is sorted (shown as a cloth around it); null = not locked. */
   lock: number | null
-  /** The colour of the key that opens the vault around the tube; null = no vault. */
+  /** The colour of the key that opens the vault (a cabinet, maybe around several tubes); null = no vault. */
   vault: number | null
   /** Stands in a holder: it can be poured into, never out of. */
   fixed: boolean
+  /** Stands tall in the middle, through every row (a fixed phial of the hardest levels). */
+  tall?: boolean
 }
 
 export type Board = {
@@ -38,7 +40,7 @@ export type Pour = {
   thawed: number[]
   /** Tubes whose lock opened with this pour. */
   unlocked: number[]
-  /** Keys poured free with this pour and the tube whose vault each one opened. */
+  /** Keys poured free with this pour and the tubes whose vaults they opened, one entry per tube. */
   opened: { color: number; tube: number }[]
 }
 
@@ -108,11 +110,11 @@ export function pour(board: Board, from: number, to: number): { board: Board; po
     if (layer.key === undefined) continue
     const key = layer.key
     delete layer.key
-    const tube = tubes.findIndex((t) => t.vault === key)
-    if (tube < 0) continue
-    const vaulted = tubes[tube]
-    if (vaulted) vaulted.vault = null
-    opened.push({ color: key, tube })
+    tubes.forEach((vaulted, tube) => {
+      if (vaulted.vault !== key) return
+      vaulted.vault = null
+      opened.push({ color: key, tube })
+    })
   }
   target.layers.push(...moved)
   const newTop = topOf(source)

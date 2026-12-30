@@ -1,4 +1,4 @@
-import { drawKey, drawPointer, drawTube, liquidTop, mix, tubeHeight, TUBE_WIDTH, type Segment, type TubeLook } from "@/apps/sortly/draw"
+import { drawCabinet, drawKey, drawPointer, drawTube, liquidTop, mix, tubeHeight, TUBE_WIDTH, type Segment, type TubeLook } from "@/apps/sortly/draw"
 import { createLevel } from "@/apps/sortly/levels"
 import {
   canPour, hasMove, isLocked, isSealed, isSolved, isUsable, pour, type Board, type Pour,
@@ -19,8 +19,8 @@ type GameEvents = {
   onStuck: () => void
 }
 
-/** Where a tube stands, in game units: its mouth (top centre) and its size. */
-type Slot = { x: number; y: number; height: number }
+/** Where a tube stands, in game units: its mouth (top centre), its size and its shelf (row and side). */
+type Slot = { x: number; y: number; height: number; shelf: number }
 
 /**
  * What a tube shows besides the board: lifted, shaking, its cork popping in, a layer flashing,
@@ -30,8 +30,8 @@ type Visual = { lift: number; shake: number; cork: number; flash: number; vault:
 
 type PourAnimation = { before: Board; pour: Pour; time: number; poured: boolean }
 
-/** A key on its way from the tube its layer was poured into to its vault. */
-type KeyFlight = { from: number; to: number; color: number; time: number }
+/** A key on its way from the tube its layer was poured into to its cabinet, which may stand around several tubes. */
+type KeyFlight = { from: number; tubes: number[]; color: number; time: number }
 
 // Design units (the phial is 56 wide) and seconds.
 const GAP = 18
@@ -191,36 +191,60 @@ export class Game {
     this.events.onProgress({ level: this.level, moves: this.moves, canUndo: this.history.length > 0, hint })
   }
 
-  /** Rows of phials on shelves: as many rows as make the phials largest. */
+  /**
+   * Rows of phials on shelves: as many rows as make the phials largest.
+   * A tall phial stands in the middle through three rows, with the others on both sides of it.
+   */
   private layout(): void {
     const { width, height } = this.field
-    const tubes = this.board.tubes
+    const tubes = this.board.tubes.map((tube, index) => ({ tube, index }))
+    const tall = tubes.find(({ tube }) => tube.tall)
+    const others = tubes.filter((entry) => entry !== tall)
     const arrangement = (rowCount: number) => {
-      const perRow = Math.ceil(tubes.length / rowCount)
-      const rows = Array.from({ length: rowCount }, (_, row) => tubes.slice(row * perRow, (row + 1) * perRow))
-      const rowHeights = rows.map((row) => Math.max(...row.map((tube) => tubeHeight(tube.capacity))))
-      const designWidth = perRow * TUBE_WIDTH + (perRow - 1) * GAP + 2 * MARGIN
+      const perRow = Math.ceil(others.length / rowCount)
+      const rows = Array.from({ length: rowCount }, (_, row) => others.slice(row * perRow, (row + 1) * perRow))
+      const rowHeights = rows.map((row) => Math.max(...row.map(({ tube }) => tubeHeight(tube.capacity))))
+      const columns = perRow + (tall ? 1 : 0)
+      const designWidth = columns * TUBE_WIDTH + (columns - 1) * GAP + 2 * MARGIN
       const designHeight = HEADROOM + rowHeights.reduce((sum, h) => sum + h, 0) + (rowCount - 1) * ROW_GAP + SHELF + 2 * MARGIN
       return { rows, rowHeights, designHeight, scale: Math.min(width / designWidth, height / designHeight, MAX_SCALE) }
     }
-    const rowCounts = [1, 2, 3, 4].filter((count) => count <= tubes.length && Math.ceil(tubes.length / count) * (count - 1) < tubes.length)
+    const rowCounts = tall
+      ? [3]
+      : [1, 2, 3, 4].filter((count) => count <= others.length && Math.ceil(others.length / count) * (count - 1) < others.length)
     const best = rowCounts.map(arrangement).reduce((a, b) => (b.scale > a.scale + 0.001 ? b : a))
     const { rows, rowHeights, designHeight, scale } = best
     this.scale = scale
-    let bottom = (height - designHeight * scale) / 2 + (MARGIN + HEADROOM) * scale
+    const top = (height - designHeight * scale) / 2 + (MARGIN + HEADROOM) * scale
+    let bottom = top
     this.slots = []
     this.shelves = []
+    const step = (TUBE_WIDTH + GAP) * scale
     rows.forEach((row, rowIndex) => {
       bottom += (rowHeights[rowIndex] ?? 0) * scale
-      const rowWidth = (row.length * TUBE_WIDTH + (row.length - 1) * GAP) * scale
-      const left = (width - rowWidth) / 2
-      row.forEach((tube, column) => {
-        const h = tubeHeight(tube.capacity) * scale
-        this.slots.push({ x: left + (column * (TUBE_WIDTH + GAP) + TUBE_WIDTH / 2) * scale, y: bottom - h, height: h })
+      // Split around the tall phial: the first half left of it, the rest right of it.
+      const sides = tall ? [row.slice(0, Math.ceil(row.length / 2)), row.slice(Math.ceil(row.length / 2))] : [row]
+      const columns = row.length + (tall ? 1 : 0)
+      const left = (width - (columns * TUBE_WIDTH + (columns - 1) * GAP) * scale) / 2
+      let column = 0
+      sides.forEach((side, sideIndex) => {
+        if (sideIndex === 1) column++
+        const shelf = this.shelves.length
+        const start = left + column * step
+        for (const { tube, index } of side) {
+          const h = tubeHeight(tube.capacity) * scale
+          this.slots[index] = { x: left + column * step + (TUBE_WIDTH / 2) * scale, y: bottom - h, height: h, shelf }
+          column++
+        }
+        const sideWidth = (side.length * TUBE_WIDTH + Math.max(0, side.length - 1) * GAP) * scale
+        this.shelves.push({ x: start - 14 * scale, y: bottom + 10 * scale, width: sideWidth + 28 * scale })
       })
-      this.shelves.push({ x: left - 14 * scale, y: bottom + 10 * scale, width: rowWidth + 28 * scale })
-      bottom += ROW_GAP * scale
+      if (rowIndex < rows.length - 1) bottom += ROW_GAP * scale
     })
+    if (tall) {
+      const x = width / 2
+      this.slots[tall.index] = { x, y: top, height: bottom - top, shelf: -1 }
+    }
   }
 
   private tubeAt(x: number, y: number): number | null {
@@ -283,7 +307,7 @@ export class Game {
       if (!animation.poured) this.endPour(animation, false)
     }
     this.animations = []
-    for (const flight of this.flights) this.openVault(flight.to)
+    for (const flight of this.flights) flight.tubes.forEach((tube) => this.openVault(tube))
     this.flights = []
   }
 
@@ -306,9 +330,11 @@ export class Game {
     }
     const source = this.visuals[done.from]
     if (done.revealed && source) source.flash = effects ? FLASH_TIME : 0
-    for (const { color, tube } of done.opened) {
-      if (effects) this.flights.push({ from: done.to, to: tube, color, time: 0 })
-      else this.openVault(tube)
+    // One key flies to its cabinet, which opens every phial inside.
+    for (const color of new Set(done.opened.map((opened) => opened.color))) {
+      const tubes = done.opened.filter((opened) => opened.color === color).map((opened) => opened.tube)
+      if (effects) this.flights.push({ from: done.to, tubes, color, time: 0 })
+      else tubes.forEach((tube) => this.openVault(tube))
     }
     if (effects) {
       for (const index of done.thawed) this.burst(index, [ice, "#ffffff"], 30)
@@ -356,9 +382,11 @@ export class Game {
     for (const flight of this.flights) {
       flight.time += deltaTime
       if (flight.time < KEY_TIME) continue
-      const visual = this.visuals[flight.to]
-      if (visual) visual.opening = true
-      this.burst(flight.to, [gamePalette().liquids[flight.color] ?? gamePalette().block], 24)
+      for (const tube of flight.tubes) {
+        const visual = this.visuals[tube]
+        if (visual) visual.opening = true
+        this.burst(tube, [gamePalette().liquids[flight.color] ?? gamePalette().block], 24)
+      }
     }
     this.flights = this.flights.filter((flight) => flight.time < KEY_TIME)
     let poured = false
@@ -408,9 +436,11 @@ export class Game {
       capacity: tube?.capacity ?? 4,
       ice: tube?.ice ?? 0,
       lock: isLocked(board, index) ? (tube?.lock ?? null) : null,
-      vault: visual?.vault ?? null,
-      doors: visual?.doors ?? 1,
+      // Cabinets are drawn by the game, as one may stand around several phials.
+      vault: null,
+      doors: 1,
       fixed: tube?.fixed ?? false,
+      height: (this.slots[index]?.height ?? 0) / this.scale || undefined,
       sealed: isSealed(board, index) && (visual?.cork ?? 0) > 0,
       cork: visual?.cork ?? 0,
       flash: visual ? visual.flash / FLASH_TIME : 0,
@@ -448,6 +478,7 @@ export class Game {
       drawTube(ctx, look, { x: slot.x + shake, y: slot.y - (visual?.lift ?? 0) * LIFT * s }, 0, s, palette)
     })
 
+    this.drawCabinets(palette)
     for (const animation of animations) this.drawPour(animation, palette)
     for (const flight of this.flights) this.drawFlight(flight, palette)
 
@@ -459,19 +490,55 @@ export class Game {
     this.particles.draw(ctx)
   }
 
-  /** The key rises out of the liquid and flies in an arc to its vault. */
+  /** Neighbours on one shelf with a vault of the same colour share one cabinet. */
+  private cabinets(): { tubes: number[]; color: number; doors: number }[] {
+    const groups: { tubes: number[]; color: number; doors: number }[] = []
+    this.slots.forEach((slot, index) => {
+      const visual = this.visuals[index]
+      if (!visual || visual.vault === null) return
+      const last = groups[groups.length - 1]
+      const lastIndex = last?.tubes[last.tubes.length - 1]
+      if (last && lastIndex === index - 1 && last.color === visual.vault && this.slots[lastIndex]?.shelf === slot.shelf) {
+        last.tubes.push(index)
+      } else {
+        groups.push({ tubes: [index], color: visual.vault, doors: visual.doors })
+      }
+    })
+    return groups
+  }
+
+  /** The box of a cabinet around its phials, in game units. */
+  private cabinetBox(tubes: number[]): { x: number; y: number; width: number; height: number } | null {
+    const slots = tubes.map((tube) => this.slots[tube]).filter((slot) => slot !== undefined)
+    if (slots.length === 0) return null
+    const s = this.scale
+    const x = Math.min(...slots.map((slot) => slot.x)) - (TUBE_WIDTH / 2 + 8) * s
+    const right = Math.max(...slots.map((slot) => slot.x)) + (TUBE_WIDTH / 2 + 8) * s
+    const y = Math.min(...slots.map((slot) => slot.y)) - 14 * s
+    const bottom = Math.max(...slots.map((slot) => slot.y + slot.height)) + 6 * s
+    return { x, y, width: right - x, height: bottom - y }
+  }
+
+  private drawCabinets(palette: GamePalette): void {
+    for (const { tubes, color, doors } of this.cabinets()) {
+      const box = this.cabinetBox(tubes)
+      if (box && doors > 0) drawCabinet(this.field.ctx, box, palette.liquids[color] ?? palette.block, doors, this.scale, palette)
+    }
+  }
+
+  /** The key rises out of the liquid and flies in an arc to its cabinet. */
   private drawFlight(flight: KeyFlight, palette: GamePalette): void {
     const from = this.slots[flight.from]
-    const to = this.slots[flight.to]
-    if (!from || !to) return
+    const box = this.cabinetBox(flight.tubes)
+    if (!from || !box) return
     const s = this.scale
     const t = ease(Math.min(1, flight.time / KEY_TIME))
     const start = { x: from.x, y: from.y + from.height * 0.4 }
-    const end = { x: to.x, y: to.y + to.height * 0.46 }
+    const end = { x: box.x + box.width / 2, y: box.y + box.height / 2 }
     const lift = 90 * s * Math.sin(t * Math.PI)
     const x = start.x + (end.x - start.x) * t
     const y = start.y + (end.y - start.y) * t - lift
-    drawKey(this.field.ctx, x, y, palette.liquids[flight.color] ?? palette.block, 14 * s)
+    drawKey(this.field.ctx, x, y, palette.liquids[flight.color] ?? palette.block, 36 * s)
   }
 
   /** 0 → 1: how much of the poured liquid has arrived. */

@@ -62,7 +62,10 @@ export type LevelPlan = {
   hiddenShare: number
   /** How many vaults with keys, if the level has keys. */
   keys: number
-  /** No phial starts empty: the room of two phials is spread over all of them, so the player must make room first. */
+  /**
+   * The hardest layout: two phials more than colours, none of them empty (the room is spread over all of them,
+   * so the player must make room first), the fixed phial tall in the middle, cabinets around two phials.
+   */
   uneven: boolean
 }
 
@@ -126,18 +129,17 @@ function build(level: number, plan: LevelPlan, random: Random): Board {
   let tubes: Tube[]
   let filled: Tube[]
   if (uneven) {
-    // Two more phials than colours, none empty: the fixed one starts with one or two layers of a single colour
-    // (nothing ever leaves it), the others get random heights.
-    const extra = fixed ? [] : [CAPACITY]
+    // Two more phials than colours, none empty: the fixed one stands tall in the middle and starts with one or two
+    // layers of a single colour (nothing ever leaves it), the others get random heights.
     let stand: Tube | null = null
     if (fixed) {
       const choices = counts.map((_, c) => c).filter((c) => (counts[c] ?? 0) >= 2)
       const color = choices[pick(random, choices.length)] ?? 0
       const base = layers.filter((layer) => layer.color === color).slice(0, 1 + pick(random, 2))
       for (const layer of base) layers.splice(layers.indexOf(layer), 1)
-      stand = { ...tube([]), layers: base, fixed: true }
+      stand = { ...tube([]), layers: base, fixed: true, tall: true }
     }
-    const sizes = [...capacities, CAPACITY, ...extra]
+    const sizes = [...capacities, CAPACITY, CAPACITY]
     const fills = sizes.slice()
     let spare = fills.reduce((sum, fill) => sum + fill, 0) - layers.length
     while (spare > 0) {
@@ -176,17 +178,26 @@ function build(level: number, plan: LevelPlan, random: Random): Board {
   }
   if (features.includes("key")) {
     const vaultColors = shuffle(counts.map((_, color) => color), random)
+    const free = (t: Tube | undefined): t is Tube => !!t && t.ice === 0 && t.lock === null && t.vault === null
     for (let k = 0; k < keys; k++) {
-      const vaulted = shuffle(filled.filter((t) => t.ice === 0 && t.lock === null && t.vault === null), random)[0]
+      // On the hardest levels a cabinet stands around two neighbours on one shelf (the layout puts two phials on
+      // each side of the tall one, so 0 and 1, 2 and 3, … stand side by side).
+      const pairs = filled
+        .map((t, index) => [t, filled[index ^ 1]] as const)
+        .filter(([a, b], index) => index % 2 === 0 && free(a) && free(b))
+        .map(([a, b]) => [a, b].filter(free))
+      const vaulted = uneven
+        ? pairs[pick(random, pairs.length)]
+        : shuffle(filled.filter(free), random).slice(0, 1)
       const color = vaultColors[k]
-      if (!vaulted || color === undefined) break
+      if (!vaulted || vaulted.length === 0 || color === undefined) break
       // The key lies in a visible layer below the top of another phial.
       const spots = filled
-        .filter((t) => t !== vaulted)
+        .filter((t) => !vaulted.includes(t))
         .flatMap((t) => t.layers.slice(0, -1).filter((layer) => !layer.hidden && layer.key === undefined))
       const spot = spots[pick(random, spots.length)]
       if (!spot) break
-      vaulted.vault = color
+      for (const t of vaulted) t.vault = color
       spot.key = color
     }
   }

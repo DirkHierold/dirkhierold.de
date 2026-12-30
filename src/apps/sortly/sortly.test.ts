@@ -90,6 +90,13 @@ describe("rules", () => {
     expect(canPour(next, 2, 1)).toBe(true)
   })
 
+  it("opens every vault of the key's colour at once: a cabinet around two phials", () => {
+    const b = board([tube("ry*p"), tube("pp", { vault: 4 }), tube("pp", { vault: 4 }), tube("y")])
+    const result = pour(b, 0, 3)
+    expect(result?.pour.opened).toEqual([{ color: 4, tube: 1 }, { color: 4, tube: 2 }])
+    expect(result?.board.tubes.every((t) => t.vault === null)).toBe(true)
+  })
+
   it("opens several vaults with several keys", () => {
     const b = board([tube("ry*py*o"), tube("p", { vault: 4 }), tube("o", { vault: 5 }), tube("")])
     expect(pour(b, 0, 3)?.pour.opened).toEqual([{ color: 4, tube: 1 }, { color: 5, tube: 2 }])
@@ -164,5 +171,11 @@ describe("levels", () => {
     // The fixed phial holds one colour only, as nothing ever leaves it.
     const stand = b.tubes.find((t) => t.fixed)
     expect(new Set(stand?.layers.map((l) => l.color)).size).toBe(1)
+    // Twelve phials on three rows, two on each side of the tall fixed one in the middle.
+    expect(stand?.tall).toBe(true)
+    expect(b.tubes.filter((t) => !t.tall)).toHaveLength(12)
+    // A cabinet stands around two neighbours on one side of a shelf.
+    const vaults = b.tubes.filter((t) => !t.tall).map((t) => t.vault)
+    expect(vaults.some((v, i) => v !== null && i % 2 === 0 && vaults[i + 1] === v)).toBe(true)
   })
 })

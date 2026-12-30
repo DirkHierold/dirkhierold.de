@@ -1,5 +1,5 @@
 import {
-  ArrowDownToLine, ArrowRight, EyeOff, Flag, FlaskConical, FlaskRound, Footprints, Frown, KeyRound, Lock, Play, RotateCcw,
+  ArrowDownToLine, ArrowRight, EyeOff, Flag, FlaskConical, FlaskRound, Footprints, Frown, Gift, KeyRound, Play, RotateCcw,
   Skull, Snowflake, Trophy, Undo2, type LucideIcon,
 } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
@@ -59,7 +59,7 @@ const INTROS: Record<Feature, { icon: LucideIcon; title: string; text: string; c
   hidden: { icon: EyeOff, title: t("hiddenTitle"), text: t("hiddenText"), caption: t("hiddenCaption") },
   ice: { icon: Snowflake, title: t("iceTitle"), text: t("iceText"), caption: t("iceCaption") },
   small: { icon: FlaskRound, title: t("smallTitle"), text: t("smallText"), caption: t("smallCaption") },
-  lock: { icon: Lock, title: t("lockTitle"), text: t("lockText"), caption: t("lockCaption") },
+  lock: { icon: Gift, title: t("lockTitle"), text: t("lockText"), caption: t("lockCaption") },
   key: { icon: KeyRound, title: t("keyTitle"), text: t("keyText"), caption: t("keyCaption") },
   fixed: { icon: ArrowDownToLine, title: t("fixedTitle"), text: t("fixedText"), caption: t("fixedCaption") },
 }

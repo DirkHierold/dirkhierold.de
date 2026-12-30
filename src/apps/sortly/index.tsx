@@ -1,5 +1,5 @@
 import {
-  ArrowDownToLine, ArrowRight, EyeOff, Flag, FlaskConical, FlaskRound, Footprints, Frown, Gift, KeyRound, Play, RotateCcw,
+  ArrowDownToLine, ArrowRight, Eye, EyeOff, Flag, FlaskConical, FlaskRound, Footprints, Frown, Gift, KeyRound, Play, RotateCcw,
   Skull, Snowflake, Trophy, Undo2, type LucideIcon,
 } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
@@ -15,7 +15,8 @@ import { GameStat, GameStats, GameView, useGame } from "@/game/game-view"
 import { currentTheme, onThemeChange } from "@/game/palette"
 import { storageKey } from "@/lib/storage"
 
-type Status = "ready" | "intro" | "playing" | "won" | "stuck" | "jumped"
+/** "looking": stuck, the card is closed and the field stays as it is until the player undoes or restarts. */
+type Status = "ready" | "intro" | "playing" | "won" | "stuck" | "looking" | "jumped"
 
 const LEVEL_KEY = storageKey("sortly", "level")
 
@@ -42,8 +43,8 @@ const STUCK: GameScreen = {
   tone: "destructive",
   title: t("stuckTitle"),
   description: t("stuckText"),
-  action: t("undo"),
-  actionIcon: Undo2,
+  action: t("stuckAction"),
+  actionIcon: Eye,
 }
 
 const won = (level: number, moves: number): GameScreen => ({
@@ -134,21 +135,18 @@ export default function SortlyApp() {
     setStatus("playing")
   }
 
-  const actions: Record<Exclude<Status, "playing">, () => void> = {
+  const actions: Record<Exclude<Status, "playing" | "looking">, () => void> = {
     ready: () => begin(progress.level),
     intro: play,
     won: () => {
       gameRef.current?.next()
       begin(progress.level + 1)
     },
-    stuck: () => {
-      gameRef.current?.undo()
-      setStatus("playing")
-    },
+    stuck: () => setStatus("looking"),
     jumped: play,
   }
 
-  const inLevel = status === "playing" || status === "stuck"
+  const inLevel = status === "playing" || status === "stuck" || status === "looking"
   const feature = status === "intro" ? introOf(progress.level) : null
   const screen =
     status === "ready" ? READY
@@ -206,7 +204,7 @@ export default function SortlyApp() {
           {t(progress.hint === "select" ? "hintSelect" : "hintPour")}
         </p>
       )}
-      {screen && status !== "playing" && (
+      {screen && status !== "playing" && status !== "looking" && (
         <GameOverlay screen={screen} onAction={actions[status]}>
           {feature && (
             <div className="flex flex-col items-center gap-3 rounded-lg bg-muted p-3 pt-5 text-center text-xs text-muted-foreground">

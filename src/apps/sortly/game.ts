@@ -25,7 +25,7 @@ type Slot = { x: number; y: number; height: number }
 /** What a tube shows besides the board: lifted, shaking, its cork popping in, a layer flashing. */
 type Visual = { lift: number; shake: number; cork: number; flash: number }
 
-type PourAnimation = { before: Board; pour: Pour; time: number }
+type PourAnimation = { before: Board; pour: Pour; time: number; poured: boolean }
 
 // Design units (the phial is 56 wide) and seconds.
 const GAP = 22
@@ -47,7 +47,15 @@ const WIN_DELAY = 0.7
 
 const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2)
 
-/** Tap a phial, then another one: the top colour flows over if it matches and fits. */
+const pourTimeOf = (animation: PourAnimation) => POUR_TIME + 0.05 * animation.pour.amount
+const involves = (animation: PourAnimation, index: number) =>
+  animation.pour.from === index || animation.pour.to === index
+
+/**
+ * Tap a phial, then another one: the top colour flows over if it matches and fits.
+ * The board changes at once, so the next pour can be tapped while one still runs;
+ * pours of other phials run alongside, a running pour of the same phials ends at once.
+ */
 export class Game {
   private field: Field
   private events: GameEvents
@@ -63,7 +71,7 @@ export class Game {
   private slots: Slot[] = []
   private shelves: { x: number; y: number; width: number }[] = []
   private scale = 1
-  private animation: PourAnimation | null = null
+  private animations: PourAnimation[] = []
   private playing = false
   private time = 0
   private winIn: number | null = null
@@ -92,7 +100,7 @@ export class Game {
   }
 
   restart(): void {
-    this.finishAnimation()
+    this.finishAnimations()
     this.board = this.start
     this.history = []
     this.moves = 0
@@ -104,7 +112,7 @@ export class Game {
   }
 
   undo(): void {
-    this.finishAnimation()
+    this.finishAnimations()
     const previous = this.history.pop()
     if (!previous) return
     this.board = previous
@@ -131,7 +139,7 @@ export class Game {
     this.history = []
     this.moves = 0
     this.selected = null
-    this.animation = null
+    this.animations = []
     this.winIn = null
     this.particles.clear()
     this.resetVisuals()
@@ -197,7 +205,7 @@ export class Game {
   }
 
   private onPointerDown = (event: PointerEvent): void => {
-    if (!this.playing || this.animation) return
+    if (!this.playing) return
     const { x, y } = this.field.toField(event)
     const index = this.tubeAt(x, y)
     const { board } = this
@@ -225,7 +233,13 @@ export class Game {
   private pour(from: number, to: number): void {
     const result = pour(this.board, from, to)
     if (!result) return
-    this.animation = { before: this.board, pour: result.pour, time: 0 }
+    // A phial pours or is poured into only once at a time: a running pour of it ends now.
+    for (const running of this.animations) {
+      if (!involves(running, from) && !involves(running, to)) continue
+      if (!running.poured) this.endPour(running, true)
+    }
+    this.animations = this.animations.filter((running) => !involves(running, from) && !involves(running, to))
+    this.animations.push({ before: this.board, pour: result.pour, time: 0, poured: false })
     this.history.push(this.board)
     this.board = result.board
     this.moves++
@@ -233,19 +247,17 @@ export class Game {
     this.report()
   }
 
-  private animationLength(animation: PourAnimation): number {
-    return FLY_TIME + POUR_TIME + 0.05 * animation.pour.amount + BACK_TIME
+  /** Ends all running pours at once, e.g. for undo. */
+  private finishAnimations(): void {
+    for (const animation of this.animations) {
+      if (!animation.poured) this.endPour(animation, false)
+    }
+    this.animations = []
   }
 
-  /** Ends a running pour at once, e.g. for undo. */
-  private finishAnimation(): void {
-    if (!this.animation) return
-    this.endPour(this.animation, false)
-    this.animation = null
-  }
-
-  /** After the liquid flowed: corks, flashes and particles, then win or stuck. */
+  /** After the liquid flowed: corks, flashes and particles. */
   private endPour(animation: PourAnimation, effects: boolean): void {
+    animation.poured = true
     const { pour: done } = animation
     const { liquids, ice } = gamePalette()
     for (const index of done.sealed) {
@@ -262,8 +274,11 @@ export class Game {
         this.burst(index, [liquids[lock ?? 0] ?? ice], 30)
       }
     }
-    // Skipped (undo, restart): the board changes right after, so no win or stuck card.
-    if (!effects) return
+  }
+
+  /** Once the last liquid has flowed: win or stuck. */
+  private checkOutcome(): void {
+    if (this.animations.some((animation) => !animation.poured)) return
     if (isSolved(this.board)) {
       this.playing = false
       this.winIn = WIN_DELAY
@@ -287,14 +302,18 @@ export class Game {
       visual.flash = Math.max(0, visual.flash - deltaTime)
       if (visual.cork > 0 && visual.cork < 1) visual.cork = Math.min(1, visual.cork + deltaTime / CORK_TIME)
     })
-    const animation = this.animation
-    if (animation) {
-      const pourEnd = FLY_TIME + POUR_TIME + 0.05 * animation.pour.amount
-      const before = animation.time
+    let poured = false
+    for (const animation of this.animations) {
       animation.time += deltaTime
-      if (before < pourEnd && animation.time >= pourEnd) this.endPour(animation, true)
-      if (animation.time >= this.animationLength(animation)) this.animation = null
+      if (!animation.poured && animation.time >= FLY_TIME + pourTimeOf(animation)) {
+        this.endPour(animation, true)
+        poured = true
+      }
     }
+    this.animations = this.animations.filter(
+      (animation) => animation.time < FLY_TIME + pourTimeOf(animation) + BACK_TIME
+    )
+    if (poured && this.playing) this.checkOutcome()
     if (this.winIn !== null) {
       this.winIn -= deltaTime
       if (this.winIn <= 0) {
@@ -349,14 +368,14 @@ export class Game {
       ctx.fill()
     }
 
-    const animation = this.animation
-    const moving = animation?.pour.from ?? null
+    const animations = this.animations
     this.slots.forEach((slot, index) => {
-      if (index === moving) return
+      if (animations.some((animation) => animation.pour.from === index)) return
       const visual = this.visuals[index]
       const shake = visual && visual.shake > 0 ? Math.sin(visual.shake * 48) * 4 * s * (visual.shake / SHAKE_TIME) : 0
+      const animation = animations.find((running) => running.pour.to === index)
       let look: TubeLook
-      if (animation && index === animation.pour.to) {
+      if (animation) {
         const flowing = this.flowOf(animation)
         look = flowing < 1
           ? this.lookOf(index, animation.before, flowing * animation.pour.amount, animation.pour.color)
@@ -367,9 +386,9 @@ export class Game {
       drawTube(ctx, look, { x: slot.x + shake, y: slot.y - (visual?.lift ?? 0) * LIFT * s }, 0, s, palette)
     })
 
-    if (animation) this.drawPour(animation, palette)
+    for (const animation of animations) this.drawPour(animation, palette)
 
-    if (this.hintTube !== null && this.playing && !animation) {
+    if (this.hintTube !== null && this.playing && animations.length === 0) {
       const slot = this.slots[this.hintTube]
       const lift = (this.visuals[this.hintTube]?.lift ?? 0) * LIFT * s
       if (slot) drawPointer(ctx, slot.x, slot.y - lift - 26 * s, this.time, s, palette.foreground)
@@ -379,7 +398,7 @@ export class Game {
 
   /** 0 → 1: how much of the poured liquid has arrived. */
   private flowOf(animation: PourAnimation): number {
-    const pourTime = POUR_TIME + 0.05 * animation.pour.amount
+    const pourTime = pourTimeOf(animation)
     return Math.min(1, Math.max(0, (animation.time - FLY_TIME) / pourTime))
   }
 
@@ -401,7 +420,7 @@ export class Game {
     const pourScale = Math.min(s, ((side === 1 ? room.right : room.left) - 4) / reach)
     const pourAt = { x: target.x + side * 8 * pourScale, y: target.y - 30 * s }
     const homeAt = { x: home.x, y: home.y - LIFT * s }
-    const pourTime = POUR_TIME + 0.05 * amount
+    const pourTime = pourTimeOf(animation)
     const t = animation.time
     let travel: number
     if (t < FLY_TIME) travel = ease(t / FLY_TIME)

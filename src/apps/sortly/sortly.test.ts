@@ -1,20 +1,21 @@
 import { describe, expect, it } from "vitest"
 
-import { createLevel, FEATURE_LEVELS, FEATURES, introOf, planOf } from "@/apps/sortly/levels"
+import { createLevel, FEATURE_LEVELS, FEATURES, HARDEST_LEVEL, introOf, planOf } from "@/apps/sortly/levels"
 import {
   boardToText, canPour, hasMove, isLocked, isSealed, isSolved, pour, topRun, type Board, type Tube,
 } from "@/apps/sortly/rules"
 import { solve } from "@/apps/sortly/solver"
 
-const LETTERS = "yrbgpock"
+const LETTERS = "yrbgpockdn"
 
-/** "yy?r" → yellow, yellow, hidden red (bottom first). */
+/** "yy?r" → yellow, yellow, hidden red (bottom first); "y*b" → yellow with a key of blue in it. */
 function tube(text: string, extra: Partial<Tube> = {}): Tube {
-  const layers = [...text.matchAll(/(\??)(\w)/g)].map(([, hidden, letter]) => ({
+  const layers = [...text.matchAll(/(\??)(\w)(\*\w)?/g)].map(([, hidden, letter, key]) => ({
     color: LETTERS.indexOf(letter ?? "y"),
     hidden: hidden === "?",
+    ...(key ? { key: LETTERS.indexOf(key.slice(1)) } : {}),
   }))
-  return { layers, capacity: 4, ice: 0, lock: null, ...extra }
+  return { layers, capacity: 4, ice: 0, lock: null, vault: null, fixed: false, ...extra }
 }
 
 function board(tubes: Tube[]): Board {
@@ -78,6 +79,28 @@ describe("rules", () => {
     expect(result && isLocked(result.board, 0)).toBe(false)
   })
 
+  it("opens a vault once the layer with its key is poured out", () => {
+    const b = board([tube("rby*p"), tube("pp", { vault: 4 }), tube("pp"), tube("y"), tube("")])
+    expect(canPour(b, 2, 1)).toBe(false)
+    const result = pour(b, 0, 3)
+    expect(result?.pour.opened).toEqual([{ color: 4, tube: 1 }])
+    const next = result?.board ?? b
+    expect(next.tubes[1]?.vault).toBeNull()
+    expect(next.tubes[3]?.layers.some((layer) => layer.key !== undefined)).toBe(false)
+    expect(canPour(next, 2, 1)).toBe(true)
+  })
+
+  it("opens several vaults with several keys", () => {
+    const b = board([tube("ry*py*o"), tube("p", { vault: 4 }), tube("o", { vault: 5 }), tube("")])
+    expect(pour(b, 0, 3)?.pour.opened).toEqual([{ color: 4, tube: 1 }, { color: 5, tube: 2 }])
+  })
+
+  it("pours into a fixed tube but never out of it", () => {
+    const b = board([tube("ry"), tube("y", { fixed: true }), tube("")])
+    expect(canPour(b, 0, 1)).toBe(true)
+    expect(canPour(b, 1, 2)).toBe(false)
+  })
+
   it("knows a solved and a stuck board", () => {
     expect(isSolved(board([tube("rrrr"), tube("")]))).toBe(true)
     const stuck = board([tube("rbyg"), tube("gyrb"), tube("bgry"), tube("yrgb")])
@@ -99,7 +122,7 @@ describe("levels", () => {
     }
   })
 
-  it.each(Array.from({ length: 80 }, (_, index) => index + 2))("level %i is the same every time and solvable", (level) => {
+  it.each([...Array.from({ length: 80 }, (_, index) => index + 2), 100, HARDEST_LEVEL, 124, 150])("level %i is the same every time and solvable", (level) => {
     const start = performance.now()
     const b = createLevel(level)
     expect(performance.now() - start, "built fast enough for a phone").toBeLessThan(400)
@@ -113,5 +136,23 @@ describe("levels", () => {
     expect(createLevel(FEATURE_LEVELS.ice).tubes.some((t) => t.ice > 0)).toBe(true)
     expect(createLevel(FEATURE_LEVELS.small).tubes.some((t) => t.capacity < 4)).toBe(true)
     expect(createLevel(FEATURE_LEVELS.lock).tubes.some((t) => t.lock !== null)).toBe(true)
+    const keyLevel = createLevel(FEATURE_LEVELS.key)
+    expect(keyLevel.tubes.some((t) => t.vault !== null)).toBe(true)
+    expect(keyLevel.tubes.some((t) => t.layers.some((l) => l.key !== undefined))).toBe(true)
+    expect(createLevel(FEATURE_LEVELS.fixed).tubes.some((t) => t.fixed)).toBe(true)
+  })
+
+  it("scatters hidden layers and never hides the top", () => {
+    const b = createLevel(HARDEST_LEVEL)
+    const filled = b.tubes.filter((t) => t.layers.length > 0)
+    expect(filled.every((t) => !t.layers[t.layers.length - 1]?.hidden)).toBe(true)
+    // Not all of a phial below its top: visible layers lie between hidden ones somewhere.
+    expect(filled.some((t) => t.layers.slice(0, -1).some((l) => !l.hidden) && t.layers.some((l) => l.hidden))).toBe(true)
+  })
+
+  it("gets harder up to the hardest stage", () => {
+    expect(planOf(HARDEST_LEVEL).colors).toBe(10)
+    expect(planOf(HARDEST_LEVEL).features.filter((f) => f !== "hidden")).toHaveLength(3)
+    expect(planOf(HARDEST_LEVEL).minEffort).toBeGreaterThan(planOf(50).minEffort)
   })
 })

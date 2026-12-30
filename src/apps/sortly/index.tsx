@@ -1,22 +1,27 @@
 import {
-  ArrowRight, EyeOff, Flag, FlaskConical, FlaskRound, Footprints, Frown, Lock, Play, RotateCcw, Snowflake, Trophy,
-  Undo2, type LucideIcon,
+  ArrowDownToLine, ArrowRight, EyeOff, Flag, FlaskConical, FlaskRound, Footprints, Frown, KeyRound, Lock, Play, RotateCcw,
+  Skull, Snowflake, Trophy, Undo2, type LucideIcon,
 } from "lucide-react"
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 
 import { FeaturePreview } from "@/apps/sortly/components/feature-preview"
 import { Game, type Progress } from "@/apps/sortly/game"
-import { introOf, type Feature } from "@/apps/sortly/levels"
+import { HARDEST_LEVEL, introOf, type Feature } from "@/apps/sortly/levels"
 import { t } from "@/apps/sortly/lib/i18n"
 import { meta } from "@/apps/sortly/meta"
 import { GameOverlay, type GameScreen } from "@/components/game-overlay"
 import { Button } from "@/components/ui/button"
 import { GameStat, GameStats, GameView, useGame } from "@/game/game-view"
+import { currentTheme, onThemeChange } from "@/game/palette"
 import { storageKey } from "@/lib/storage"
 
-type Status = "ready" | "intro" | "playing" | "won" | "stuck"
+type Status = "ready" | "intro" | "playing" | "won" | "stuck" | "jumped"
 
 const LEVEL_KEY = storageKey("sortly", "level")
+
+/** Switching the theme this often this fast jumps to the hardest levels. */
+const JUMP_SWITCHES = 6
+const JUMP_WINDOW = 3000
 
 function savedLevel(): number {
   const level = Number(localStorage.getItem(LEVEL_KEY))
@@ -55,6 +60,17 @@ const INTROS: Record<Feature, { icon: LucideIcon; title: string; text: string; c
   ice: { icon: Snowflake, title: t("iceTitle"), text: t("iceText"), caption: t("iceCaption") },
   small: { icon: FlaskRound, title: t("smallTitle"), text: t("smallText"), caption: t("smallCaption") },
   lock: { icon: Lock, title: t("lockTitle"), text: t("lockText"), caption: t("lockCaption") },
+  key: { icon: KeyRound, title: t("keyTitle"), text: t("keyText"), caption: t("keyCaption") },
+  fixed: { icon: ArrowDownToLine, title: t("fixedTitle"), text: t("fixedText"), caption: t("fixedCaption") },
+}
+
+const JUMPED: GameScreen = {
+  icon: Skull,
+  tone: "primary",
+  title: t("jumpTitle", { n: HARDEST_LEVEL }),
+  description: t("jumpText"),
+  action: t("play"),
+  actionIcon: Play,
 }
 
 const intro = (feature: Feature): GameScreen => ({
@@ -70,12 +86,14 @@ export default function SortlyApp() {
   const [status, setStatus] = useState<Status>("ready")
   const [progress, setProgress] = useState<Progress>(() => ({ level: savedLevel(), moves: 0, canUndo: false, hint: null }))
   const [wonMoves, setWonMoves] = useState(0)
+  // After a jump the levels played are not saved: the reached level stays.
+  const jumped = useRef(false)
   const { canvasRef, gameRef } = useGame(
     (canvas) =>
       new Game(canvas, savedLevel(), {
         onProgress: (next) => {
           setProgress(next)
-          localStorage.setItem(LEVEL_KEY, String(next.level))
+          if (!jumped.current) localStorage.setItem(LEVEL_KEY, String(next.level))
         },
         onWin: (moves) => {
           setWonMoves(moves)
@@ -84,6 +102,22 @@ export default function SortlyApp() {
         onStuck: () => setStatus("stuck"),
       })
   )
+
+  useEffect(() => {
+    let theme = currentTheme()
+    let switches: number[] = []
+    return onThemeChange(() => {
+      if (currentTheme() === theme) return
+      theme = currentTheme()
+      const now = performance.now()
+      switches = [...switches.filter((time) => now - time < JUMP_WINDOW), now]
+      if (switches.length < JUMP_SWITCHES) return
+      switches = []
+      jumped.current = true
+      gameRef.current?.goTo(HARDEST_LEVEL)
+      setStatus("jumped")
+    })
+  }, [gameRef])
 
   /** Starts the level, after the card of a feature it introduces. */
   const begin = (level: number) => {
@@ -111,6 +145,7 @@ export default function SortlyApp() {
       gameRef.current?.undo()
       setStatus("playing")
     },
+    jumped: play,
   }
 
   const inLevel = status === "playing" || status === "stuck"
@@ -119,6 +154,7 @@ export default function SortlyApp() {
     status === "ready" ? READY
     : status === "won" ? won(progress.level, wonMoves)
     : status === "stuck" ? STUCK
+    : status === "jumped" ? JUMPED
     : feature ? intro(feature)
     : null
 
@@ -128,7 +164,11 @@ export default function SortlyApp() {
       canvasRef={canvasRef}
       center={
         <GameStats>
-          <GameStat icon={Flag} label={t("level", { n: progress.level })}>{progress.level}</GameStat>
+          {progress.level >= HARDEST_LEVEL ? (
+            <GameStat icon={Skull} label={t("levelHardest", { n: progress.level })}>{progress.level}</GameStat>
+          ) : (
+            <GameStat icon={Flag} label={t("level", { n: progress.level })}>{progress.level}</GameStat>
+          )}
           <GameStat icon={Footprints} label={t("moves", { n: progress.moves })}>{progress.moves}</GameStat>
         </GameStats>
       }

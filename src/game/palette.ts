@@ -35,7 +35,8 @@ const SHARED = {
   hurt: "#ff0000",
   hazard: "#ff6666",
   face: "#000000",
-  liquids: ["#ffff00", "#ff6666", "#66a3ff", "#5cd68a", "#b88cff", "#ffa64d", "#4dd2e0", "#ff8fd1"],
+  // The last two are clearly darker, so ten colours stay apart.
+  liquids: ["#ffff00", "#ff6666", "#66a3ff", "#5cd68a", "#b88cff", "#ffa64d", "#4dd2e0", "#ff8fd1", "#2f9e5c", "#a8693d"],
   ice: "#a8cdff",
   cork: "#c9965f",
 }

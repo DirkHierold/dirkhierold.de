@@ -6,10 +6,15 @@ import { gamePalette, onThemeChange } from "@/game/palette"
 
 const [Y, R, B, G, P] = [0, 1, 2, 3, 4]
 
-function look(colors: number[], extra: Partial<TubeLook> = {}, hiddenBelow = 0): TubeLook {
+/** Layers bottom first; `hidden` and `keys` (layer → key colour) by layer index. */
+function look(
+  colors: number[],
+  extra: Partial<TubeLook> = {},
+  { hidden = [], keys = {} }: { hidden?: number[]; keys?: Record<number, number> } = {}
+): TubeLook {
   return {
-    segments: colors.map((color, index) => ({ color, hidden: index < hiddenBelow, amount: 1 })),
-    capacity: 4, ice: 0, lock: null, sealed: false, cork: 0, flash: 0, ...extra,
+    segments: colors.map((color, index) => ({ color, hidden: hidden.includes(index), amount: 1, key: keys[index] })),
+    capacity: 4, ice: 0, lock: null, sealed: false, cork: 0, flash: 0, vault: null, doors: 1, fixed: false, ...extra,
   }
 }
 
@@ -17,10 +22,14 @@ type Item = TubeLook | "arrow"
 
 /** Before and after, drawn with the game's own phials. */
 const SCENES: Record<Feature, Item[]> = {
-  hidden: [look([R, P, B], {}, 2), "arrow", look([R, G], {}, 1)],
+  hidden: [look([Y, Y, B, R], {}, { hidden: [0, 2] }), "arrow", look([Y, Y, B], {}, { hidden: [0] })],
   ice: [look([G, Y, R], { ice: 3 }), "arrow", look([G, Y, R], { ice: 1 }), "arrow", look([G, Y, R])],
   small: [look([R, B], { capacity: 2 }), look([Y, G, B], { capacity: 3 }), look([R, B, Y, G])],
   lock: [look([Y, P, G], { lock: B }), look([B, B, B, B], { sealed: true, cork: 1 }), "arrow", look([Y, P, G])],
+  key: [
+    look([G, Y], {}, { keys: { 1: P } }), look([P, P], { vault: P }), "arrow", look([G]), look([P, P], { vault: P, doors: 0.25 }),
+  ],
+  fixed: [look([R, Y]), look([], { fixed: true }), "arrow", look([R]), look([Y], { fixed: true })],
 }
 
 const ARROW_WIDTH = 28

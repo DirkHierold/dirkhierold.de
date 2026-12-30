@@ -11,8 +11,8 @@ export function tubeHeight(capacity: number): number {
   return capacity * LAYER_HEIGHT + NECK + BOTTOM
 }
 
-/** One band of liquid; `amount` counts layers and may be a fraction while it is poured. */
-export type Segment = { color: number; hidden: boolean; amount: number }
+/** One band of liquid; `amount` counts layers and may be a fraction while it is poured; `key` is a key's colour inside it. */
+export type Segment = { color: number; hidden: boolean; amount: number; key?: number }
 
 export type TubeLook = {
   segments: Segment[]
@@ -25,6 +25,12 @@ export type TubeLook = {
   cork: number
   /** 1 → 0 after a hidden layer shows its colour. */
   flash: number
+  /** The vault's colour while its doors are (still) there; null = no vault. */
+  vault: number | null
+  /** 1 = doors closed → 0 = slid open. */
+  doors: number
+  /** Stands in a holder. */
+  fixed: boolean
 }
 
 type Rgb = [number, number, number]
@@ -162,8 +168,11 @@ export function drawTube(
         ctx.fillRect(0, y, TUBE_WIDTH, height)
       }
     }
+    if (segment.key !== undefined && height > 20) {
+      drawKey(ctx, TUBE_WIDTH / 2, y + height / 2, palette.liquids[segment.key] ?? palette.block)
+    }
     // Under ice the snowflake and the count are enough.
-    if (segment.hidden && height > 20 && look.ice === 0) {
+    else if (segment.hidden && height > 20 && look.ice === 0) {
       ctx.fillStyle = palette.foreground
       ctx.font = "700 17px 'Inter Variable', Inter, sans-serif"
       ctx.textAlign = "center"
@@ -188,7 +197,111 @@ export function drawTube(
 
   if (look.sealed && look.cork > 0) drawCork(ctx, look, h, palette)
   if (look.lock !== null) drawLock(ctx, palette.liquids[look.lock] ?? palette.block, h)
+  if (look.fixed) drawStand(ctx, h, palette)
+  if (look.vault !== null && look.doors > 0) drawVault(ctx, palette.liquids[look.vault] ?? palette.block, look.doors, h, palette, dark)
   ctx.restore()
+}
+
+/** A round chip in the key's colour with a key on it; also flies to its vault. */
+export function drawKey(ctx: CanvasRenderingContext2D, x: number, y: number, hex: string, radius = 12): void {
+  ctx.save()
+  ctx.translate(x, y)
+  const chip = ctx.createRadialGradient(-radius * 0.3, -radius * 0.35, 1, 0, 0, radius)
+  chip.addColorStop(0, mix(hex, WHITE, 0.5))
+  chip.addColorStop(0.6, mix(hex, hex, 0))
+  chip.addColorStop(1, mix(hex, BLACK, 0.2))
+  ctx.fillStyle = "rgba(255, 255, 255, 0.75)"
+  ctx.beginPath()
+  ctx.arc(0, 0, radius + 2, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.fillStyle = chip
+  ctx.beginPath()
+  ctx.arc(0, 0, radius, 0, Math.PI * 2)
+  ctx.fill()
+  // Bow, shaft and two teeth.
+  const k = radius / 12
+  ctx.strokeStyle = BLACK
+  ctx.lineWidth = 2.2 * k
+  ctx.lineCap = "round"
+  ctx.beginPath()
+  ctx.arc(-4 * k, 0, 3.6 * k, 0, Math.PI * 2)
+  ctx.moveTo(-0.4 * k, 0)
+  ctx.lineTo(7 * k, 0)
+  ctx.moveTo(4 * k, 0)
+  ctx.lineTo(4 * k, 3.5 * k)
+  ctx.moveTo(7 * k, 0)
+  ctx.lineTo(7 * k, 3.5 * k)
+  ctx.stroke()
+  ctx.restore()
+}
+
+/** A metal holder around the bottom: this phial stays where it is. */
+function drawStand(ctx: CanvasRenderingContext2D, h: number, palette: GamePalette): void {
+  const metal = ctx.createLinearGradient(0, h - 50, 0, h + 8)
+  metal.addColorStop(0, mix(palette.block, WHITE, 0.45))
+  metal.addColorStop(1, mix(palette.block, BLACK, 0.25))
+  ctx.fillStyle = metal
+  roundRect(ctx, -7, h - 50, 6, 44, 3)
+  ctx.fill()
+  roundRect(ctx, TUBE_WIDTH + 1, h - 50, 6, 44, 3)
+  ctx.fill()
+  roundRect(ctx, -10, h - 8, TUBE_WIDTH + 20, 16, 5)
+  ctx.fill()
+  ctx.fillStyle = "rgba(255, 255, 255, 0.35)"
+  ctx.fillRect(-8, h - 8, TUBE_WIDTH + 16, 3)
+}
+
+/** Two frosted doors with a band and a keyhole in the key's colour; they slide apart as `doors` goes to 0. */
+function drawVault(ctx: CanvasRenderingContext2D, hex: string, doors: number, h: number, palette: GamePalette, dark: boolean): void {
+  const left = -8
+  const top = -14
+  const width = TUBE_WIDTH + 16
+  const height = h + 20
+  const half = width / 2
+  const slide = (1 - doors) * half * 0.9
+  const plate = ctx.createLinearGradient(0, top, width, top + height)
+  plate.addColorStop(0, mix(palette.surface, WHITE, dark ? 0.08 : 0.6))
+  plate.addColorStop(1, mix(palette.surface, BLACK, dark ? 0.1 : 0.08))
+  ctx.save()
+  ctx.globalAlpha = 0.45 + 0.55 * doors
+  for (const side of [-1, 1] as const) {
+    const x = side < 0 ? left - slide : left + half + slide
+    ctx.fillStyle = plate
+    ctx.beginPath()
+    ctx.roundRect(x, top, half, height, side < 0 ? [10, 0, 0, 10] : [0, 10, 10, 0])
+    ctx.fill()
+    ctx.strokeStyle = dark ? "rgba(255, 255, 255, 0.14)" : "rgba(0, 0, 0, 0.1)"
+    ctx.lineWidth = 1
+    ctx.stroke()
+    ctx.fillStyle = hex
+    ctx.beginPath()
+    ctx.roundRect(x, top, half, 4, side < 0 ? [10, 0, 0, 0] : [0, 10, 0, 0])
+    ctx.fill()
+    // A soft shine across the frosted glass.
+    ctx.fillStyle = dark ? "rgba(255, 255, 255, 0.05)" : "rgba(255, 255, 255, 0.5)"
+    ctx.fillRect(x + 6, top + 14, 4, height - 34)
+  }
+  ctx.restore()
+  if (doors < 1) return
+  // Keyhole.
+  const cx = TUBE_WIDTH / 2
+  const cy = h * 0.46
+  const chip = ctx.createRadialGradient(cx - 5, cy - 5, 1, cx, cy, 17)
+  chip.addColorStop(0, mix(hex, WHITE, 0.5))
+  chip.addColorStop(0.6, mix(hex, hex, 0))
+  chip.addColorStop(1, mix(hex, BLACK, 0.2))
+  ctx.fillStyle = chip
+  ctx.beginPath()
+  ctx.arc(cx, cy, 17, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.strokeStyle = BLACK
+  ctx.lineWidth = 3
+  ctx.lineCap = "round"
+  ctx.beginPath()
+  ctx.arc(cx, cy - 2.5, 3.5, 0, Math.PI * 2)
+  ctx.moveTo(cx, cy + 1)
+  ctx.lineTo(cx, cy + 8)
+  ctx.stroke()
 }
 
 function drawIce(ctx: CanvasRenderingContext2D, ice: number, h: number, palette: GamePalette, dark: boolean): void {

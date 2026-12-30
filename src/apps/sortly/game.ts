@@ -1,4 +1,4 @@
-import { drawPointer, drawTube, liquidTop, mix, tubeHeight, TUBE_WIDTH, type Segment, type TubeLook } from "@/apps/sortly/draw"
+import { drawKey, drawPointer, drawTube, liquidTop, mix, tubeHeight, TUBE_WIDTH, type Segment, type TubeLook } from "@/apps/sortly/draw"
 import { createLevel } from "@/apps/sortly/levels"
 import {
   canPour, hasMove, isLocked, isSealed, isSolved, isUsable, pour, type Board, type Pour,
@@ -22,10 +22,16 @@ type GameEvents = {
 /** Where a tube stands, in game units: its mouth (top centre) and its size. */
 type Slot = { x: number; y: number; height: number }
 
-/** What a tube shows besides the board: lifted, shaking, its cork popping in, a layer flashing. */
-type Visual = { lift: number; shake: number; cork: number; flash: number }
+/**
+ * What a tube shows besides the board: lifted, shaking, its cork popping in, a layer flashing,
+ * and its vault, which stays until the key has flown there and the doors have slid open.
+ */
+type Visual = { lift: number; shake: number; cork: number; flash: number; vault: number | null; doors: number; opening: boolean }
 
 type PourAnimation = { before: Board; pour: Pour; time: number; poured: boolean }
+
+/** A key on its way from the tube its layer was poured into to its vault. */
+type KeyFlight = { from: number; to: number; color: number; time: number }
 
 // Design units (the phial is 56 wide) and seconds.
 const GAP = 22
@@ -41,6 +47,8 @@ const BACK_TIME = 0.18
 const SHAKE_TIME = 0.32
 const CORK_TIME = 0.35
 const FLASH_TIME = 0.45
+const KEY_TIME = 0.55
+const DOOR_TIME = 0.35
 /** Steep enough that the mouth is clearly below the bottom, upright enough to stay in the field. */
 const POUR_ANGLE = (120 * Math.PI) / 180
 const WIN_DELAY = 0.7
@@ -72,6 +80,7 @@ export class Game {
   private shelves: { x: number; y: number; width: number }[] = []
   private scale = 1
   private animations: PourAnimation[] = []
+  private flights: KeyFlight[] = []
   private playing = false
   private time = 0
   private winIn: number | null = null
@@ -99,6 +108,13 @@ export class Game {
     this.load(this.level + 1)
   }
 
+  /** Shows any level, e.g. after a jump; call play() to start it. */
+  goTo(level: number): void {
+    this.finishAnimations()
+    this.playing = false
+    this.load(level)
+  }
+
   restart(): void {
     this.finishAnimations()
     this.board = this.start
@@ -121,6 +137,9 @@ export class Game {
     this.winIn = null
     this.visuals.forEach((visual, index) => {
       if (!isSealed(previous, index)) visual.cork = 0
+      visual.vault = previous.tubes[index]?.vault ?? null
+      visual.doors = 1
+      visual.opening = false
     })
     this.report()
     this.play()
@@ -140,6 +159,7 @@ export class Game {
     this.moves = 0
     this.selected = null
     this.animations = []
+    this.flights = []
     this.winIn = null
     this.particles.clear()
     this.resetVisuals()
@@ -149,8 +169,8 @@ export class Game {
   }
 
   private resetVisuals(): void {
-    this.visuals = this.board.tubes.map((_, index) => ({
-      lift: 0, shake: 0, cork: isSealed(this.board, index) ? 1 : 0, flash: 0,
+    this.visuals = this.board.tubes.map((tube, index) => ({
+      lift: 0, shake: 0, cork: isSealed(this.board, index) ? 1 : 0, flash: 0, vault: tube.vault, doors: 1, opening: false,
     }))
   }
 
@@ -210,7 +230,10 @@ export class Game {
     const index = this.tubeAt(x, y)
     const { board } = this
     const visual = index === null ? null : this.visuals[index]
-    const fillable = (i: number) => isUsable(board, i) && (board.tubes[i]?.layers.length ?? 0) > 0
+    // A vault stays shut for the player until its key has arrived, though the board opened it already.
+    const shut = (i: number) => (this.visuals[i]?.vault ?? null) !== null
+    const fillable = (i: number) =>
+      isUsable(board, i) && !shut(i) && !board.tubes[i]?.fixed && (board.tubes[i]?.layers.length ?? 0) > 0
     if (index === null || !visual) {
       this.selected = null
     } else if (this.selected === null) {
@@ -218,7 +241,7 @@ export class Game {
       else visual.shake = SHAKE_TIME
     } else if (this.selected === index) {
       this.selected = null
-    } else if (canPour(board, this.selected, index)) {
+    } else if (canPour(board, this.selected, index) && !shut(index)) {
       this.pour(this.selected, index)
       return
     } else if (fillable(index) && !isLocked(board, index)) {
@@ -247,12 +270,21 @@ export class Game {
     this.report()
   }
 
-  /** Ends all running pours at once, e.g. for undo. */
+  /** Ends all running pours and flying keys at once, e.g. for undo. */
   private finishAnimations(): void {
     for (const animation of this.animations) {
       if (!animation.poured) this.endPour(animation, false)
     }
     this.animations = []
+    for (const flight of this.flights) this.openVault(flight.to)
+    this.flights = []
+  }
+
+  private openVault(index: number): void {
+    const visual = this.visuals[index]
+    if (!visual) return
+    visual.vault = null
+    visual.opening = false
   }
 
   /** After the liquid flowed: corks, flashes and particles. */
@@ -267,6 +299,10 @@ export class Game {
     }
     const source = this.visuals[done.from]
     if (done.revealed && source) source.flash = effects ? FLASH_TIME : 0
+    for (const { color, tube } of done.opened) {
+      if (effects) this.flights.push({ from: done.to, to: tube, color, time: 0 })
+      else this.openVault(tube)
+    }
     if (effects) {
       for (const index of done.thawed) this.burst(index, [ice, "#ffffff"], 30)
       for (const index of done.unlocked) {
@@ -301,7 +337,23 @@ export class Game {
       visual.shake = Math.max(0, visual.shake - deltaTime)
       visual.flash = Math.max(0, visual.flash - deltaTime)
       if (visual.cork > 0 && visual.cork < 1) visual.cork = Math.min(1, visual.cork + deltaTime / CORK_TIME)
+      if (visual.opening) {
+        visual.doors = Math.max(0, visual.doors - deltaTime / DOOR_TIME)
+        if (visual.doors === 0) {
+          visual.vault = null
+          visual.opening = false
+          visual.doors = 1
+        }
+      }
     })
+    for (const flight of this.flights) {
+      flight.time += deltaTime
+      if (flight.time < KEY_TIME) continue
+      const visual = this.visuals[flight.to]
+      if (visual) visual.opening = true
+      this.burst(flight.to, [gamePalette().liquids[flight.color] ?? gamePalette().block], 24)
+    }
+    this.flights = this.flights.filter((flight) => flight.time < KEY_TIME)
     let poured = false
     for (const animation of this.animations) {
       animation.time += deltaTime
@@ -349,6 +401,9 @@ export class Game {
       capacity: tube?.capacity ?? 4,
       ice: tube?.ice ?? 0,
       lock: isLocked(board, index) ? (tube?.lock ?? null) : null,
+      vault: visual?.vault ?? null,
+      doors: visual?.doors ?? 1,
+      fixed: tube?.fixed ?? false,
       sealed: isSealed(board, index) && (visual?.cork ?? 0) > 0,
       cork: visual?.cork ?? 0,
       flash: visual ? visual.flash / FLASH_TIME : 0,
@@ -387,6 +442,7 @@ export class Game {
     })
 
     for (const animation of animations) this.drawPour(animation, palette)
+    for (const flight of this.flights) this.drawFlight(flight, palette)
 
     if (this.hintTube !== null && this.playing && animations.length === 0) {
       const slot = this.slots[this.hintTube]
@@ -394,6 +450,21 @@ export class Game {
       if (slot) drawPointer(ctx, slot.x, slot.y - lift - 26 * s, this.time, s, palette.foreground)
     }
     this.particles.draw(ctx)
+  }
+
+  /** The key rises out of the liquid and flies in an arc to its vault. */
+  private drawFlight(flight: KeyFlight, palette: GamePalette): void {
+    const from = this.slots[flight.from]
+    const to = this.slots[flight.to]
+    if (!from || !to) return
+    const s = this.scale
+    const t = ease(Math.min(1, flight.time / KEY_TIME))
+    const start = { x: from.x, y: from.y + from.height * 0.4 }
+    const end = { x: to.x, y: to.y + to.height * 0.46 }
+    const lift = 90 * s * Math.sin(t * Math.PI)
+    const x = start.x + (end.x - start.x) * t
+    const y = start.y + (end.y - start.y) * t - lift
+    drawKey(this.field.ctx, x, y, palette.liquids[flight.color] ?? palette.block, 14 * s)
   }
 
   /** 0 → 1: how much of the poured liquid has arrived. */

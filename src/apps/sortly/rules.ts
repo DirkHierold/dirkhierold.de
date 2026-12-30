@@ -1,5 +1,8 @@
-/** One layer of liquid; `color` indexes `gamePalette().liquids`. Hidden layers show their colour once on top. */
-export type Layer = { color: number; hidden: boolean }
+/**
+ * One layer of liquid; `color` indexes `gamePalette().liquids`. Hidden layers show their colour once on top.
+ * `key` is the colour of a key inside the layer: once the layer is poured out of its tube, the key opens the vault of that colour.
+ */
+export type Layer = { color: number; hidden: boolean; key?: number }
 
 export type Tube = {
   /** From the bottom to the top. */
@@ -9,6 +12,10 @@ export type Tube = {
   ice: number
   /** The colour that unlocks the tube once it is sorted; null = not locked. */
   lock: number | null
+  /** The colour of the key that opens the vault around the tube; null = no vault. */
+  vault: number | null
+  /** Stands in a holder: it can be poured into, never out of. */
+  fixed: boolean
 }
 
 export type Board = {
@@ -31,6 +38,8 @@ export type Pour = {
   thawed: number[]
   /** Tubes whose lock opened with this pour. */
   unlocked: number[]
+  /** Keys poured free with this pour and the tube whose vault each one opened. */
+  opened: { color: number; tube: number }[]
 }
 
 const topOf = (tube: Tube): Layer | undefined => tube.layers[tube.layers.length - 1]
@@ -68,7 +77,7 @@ export function isLocked(board: Board, index: number): boolean {
 /** A tube the player can pour from or into. */
 export function isUsable(board: Board, index: number): boolean {
   const tube = board.tubes[index]
-  return !!tube && tube.ice === 0 && !isLocked(board, index) && !isSealed(board, index)
+  return !!tube && tube.ice === 0 && tube.vault === null && !isLocked(board, index) && !isSealed(board, index)
 }
 
 export function canPour(board: Board, from: number, to: number): boolean {
@@ -76,12 +85,15 @@ export function canPour(board: Board, from: number, to: number): boolean {
   const source = board.tubes[from]
   const target = board.tubes[to]
   const top = source && topOf(source)
-  if (!source || !target || !top || target.layers.length >= target.capacity) return false
+  if (!source || !target || !top || source.fixed || target.layers.length >= target.capacity) return false
   const targetTop = topOf(target)
   return !targetTop || targetTop.color === top.color
 }
 
-/** Pours as much of the source's top colour as fits; every pour melts one step of ice everywhere. */
+/**
+ * Pours as much of the source's top colour as fits; every pour melts one step of ice everywhere,
+ * and the keys in the poured layers open their vaults.
+ */
 export function pour(board: Board, from: number, to: number): { board: Board; pour: Pour } | null {
   if (!canPour(board, from, to)) return null
   const tubes = board.tubes.map((tube) => ({ ...tube, layers: tube.layers.map((layer) => ({ ...layer })) }))
@@ -90,7 +102,19 @@ export function pour(board: Board, from: number, to: number): { board: Board; po
   if (!source || !target) return null
   const amount = Math.min(topRun(source), target.capacity - target.layers.length)
   const color = topOf(source)?.color ?? 0
-  target.layers.push(...source.layers.splice(source.layers.length - amount, amount))
+  const moved = source.layers.splice(source.layers.length - amount, amount)
+  const opened: Pour["opened"] = []
+  for (const layer of moved) {
+    if (layer.key === undefined) continue
+    const key = layer.key
+    delete layer.key
+    const tube = tubes.findIndex((t) => t.vault === key)
+    if (tube < 0) continue
+    const vaulted = tubes[tube]
+    if (vaulted) vaulted.vault = null
+    opened.push({ color: key, tube })
+  }
+  target.layers.push(...moved)
   const newTop = topOf(source)
   const revealed = !!newTop?.hidden
   if (newTop) newTop.hidden = false
@@ -107,7 +131,7 @@ export function pour(board: Board, from: number, to: number): { board: Board; po
   const unlocked = tubes
     .map((_, index) => index)
     .filter((index) => isLocked(board, index) && !isLocked(next, index))
-  return { board: next, pour: { from, to, color, amount, revealed, sealed: changed(isSealed), thawed, unlocked } }
+  return { board: next, pour: { from, to, color, amount, revealed, sealed: changed(isSealed), thawed, unlocked, opened } }
 }
 
 export function isSolved(board: Board): boolean {
@@ -119,7 +143,7 @@ export function hasMove(board: Board): boolean {
 }
 
 /** Writes a board as text, e.g. "yy?r|rrr|" for tests: one tube per `|`, bottom first, `?` before a hidden layer. */
-export function boardToText(board: Board, letters = "yrbgpock"): string {
+export function boardToText(board: Board, letters = "yrbgpockdn"): string {
   return board.tubes
     .map((tube) => tube.layers.map((layer) => (layer.hidden ? "?" : "") + (letters[layer.color] ?? "#")).join(""))
     .join("|")
